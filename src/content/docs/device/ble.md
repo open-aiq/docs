@@ -7,8 +7,7 @@ The Open AIQ app (`app/`) speaks this protocol. Any Nordic UART client works
 too, once it's paired with the passkey.
 
 :::note[Firmware]
-This covers the Rust ESP32-S3 firmware on `main`. The app doesn't support the
-earlier Arduino firmware, which had no pairing security.
+This covers the Rust ESP32-S3 firmware.
 :::
 
 ## Pairing mode
@@ -69,7 +68,7 @@ If Wi-Fi fails, don't worry: credentials are kept, so you only fix the network.
 | Command | Reply |
 | --- | --- |
 | `PING` | `PONG` |
-| `STATUS` | `WiFi: connected IP: <ip>` |
+| `STATUS` | `WiFi: connected/disconnected IP: <ip>` (`0.0.0.0` when offline) |
 | `INFO` | `INFO_BEGIN`<br />`FW:`<br />`MAC:`<br />`DEVID:`<br />`DEVKEY_SET:0/1`<br />`WIFI:connected/disconnected`<br />`SSID:`<br />`IP:`<br />`LAST_UPLOAD:<http>,<secs ago>` or `LAST_UPLOAD:none`<br />`INFO_END` |
 | `SCAN` | `SCAN_BEGIN`<br />`NET:<rssi>,<open/secured>,<ssid>` (strongest first, at most 15)<br />`SCAN_END` |
 | `LOAD` | `LOAD_BEGIN`<br />`SSID:`<br />`PASS_SET:0/1`<br />`LAT:`<br />`LON:`<br />`DEVID:`<br />`DEVKEY_SET:0/1`<br />`LOAD_END` |

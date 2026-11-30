@@ -19,13 +19,14 @@ Flutter and React can't share components, so each platform builds its own. What 
 
 ## Design tokens
 
-The source is `src/data/tokens.json` in this repository. Edit it, then run `make tokens:sync` here. That rewrites the generated files in all three repositories:
+The source is `src/data/tokens.json` in this repository. Edit it, then run `make tokens:sync` here. That rewrites the generated files in every repository:
 
 | Platform | Generated file |
 | --- | --- |
 | Docs | `src/styles/tokens.css` |
-| Web dashboard | `src/styles/tokens.css` and `src/lib/aqi-bands.g.js` |
+| Web dashboard | `src/styles/tokens.css`, `src/lib/aqi-bands.g.js` and `src/components/icons.g.jsx` |
 | Mobile app | `lib/tokens.g.dart` |
+| Firmware | `src/aqi/bands.g.rs` |
 
 Don't edit the generated files by hand. `make tokens:check` (part of `make verify`) fails if they drift. Color roles use Material 3 names, which the app already uses and which map cleanly to the dashboard's variables.
 

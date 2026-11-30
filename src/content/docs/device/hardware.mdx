@@ -52,6 +52,7 @@ breadboard still has them wired to GPIO 8 and 16, that's fine too.
 This is the map for the Proto2 carrier board. If you wired a breadboard before
 it, yours probably uses SDA 8, SCL 9, sensor TX 18, sensor RX 17 and buttons 4
 (right) and 5 (left). Rewire it, or keep using firmware from before the change.
+If it has no pair button yet, add one on GPIO 7 (see [Buttons](#buttons)).
 
 - **I²C:** the OLED and SHT30 share one 400 kHz bus at 3.3 V, and it needs
   pull-up resistors. Most breakouts already have them. If yours don't, add
@@ -69,7 +70,7 @@ The OLED controller can't be detected, so choose it at build time
 
 `src/board.rs` in the device repository is the source of truth for pins. The
 board itself, with schematic, Gerbers and BOM, is in
-[open-aiq/hardware](https://github.com/open-aiq/hardware). Stuck on wiring?
+[open-aiq/hardware](https://github.com/open-aiq/hardware/tree/main/pcb/proto2). Stuck on wiring?
 Email me at [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com).
 
 ## Buttons

@@ -57,10 +57,10 @@ firmware. The same headers authenticate every device route:
 
 ## Firmware publishing
 
-The device release pipeline calls `POST /firmware/releases` to register an OTA
-image (version, HTTPS URL, SHA-256, size, notes), authorized with
-`Authorization: Bearer <FIRMWARE_PUBLISH_TOKEN>`. The image itself lives
-elsewhere, such as a GitHub release asset.
+Nothing calls `POST /firmware/releases` automatically. After a device release,
+I register the OTA image by hand (version, HTTPS URL, SHA-256, size, notes),
+authorized with `Authorization: Bearer <FIRMWARE_PUBLISH_TOKEN>`. The image
+itself lives elsewhere, such as a GitHub release asset.
 
 ## Public routes
 

@@ -62,7 +62,7 @@ You may also see:
 - A percentage over `Updating, keep power`, during a firmware update
 - `warming up...` on the AQI screen, before the first burst. If it comes back
   later, the particle sensor sent nothing in its last burst; check its cable.
-- `Hold both btns: pair`, on a monitor that isn't set up yet
+- `Hold pair btn 3s`, on a monitor that isn't set up yet
 
 The band names and colors are the [US EPA bands](../../concepts/aqi/) you see
 in the app and dashboard.

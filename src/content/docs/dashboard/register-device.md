@@ -11,8 +11,8 @@ monitors once they're set up, but it can't add them or change their keys.
 ## With the mobile app
 
 1. Sign in to the Open AIQ app with your dashboard account.
-2. Hold both monitor buttons for 3 seconds to enter pairing mode, then choose
-   **Add monitor**.
+2. Hold the pair button for 3 seconds until the screen shows `PAIRING`, then
+   choose **Add monitor**.
 3. Pick the monitor and enter the 6-digit code on its screen.
 4. If it's new, name it. The app sends its `device_id` and `device_key` over
    the encrypted Bluetooth link, so you never see the key.
