@@ -3,7 +3,7 @@ NPM ?= npm
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init dev build preview types\:check versions\:check links\:check api\:sync api\:check tokens\:sync tokens\:check icons\:sync brand\:sync verify clean
+.PHONY: help init dev build preview types\:check versions\:check links\:check api\:sync api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
 
 ## help: Show available commands
 help:
@@ -37,7 +37,7 @@ versions\:check:
 
 ## links:check: Check internal links in the built site (run build first)
 links\:check:
-	node scripts/check-links.mjs
+	$(NPM) run check:links
 
 ##.
 ## api:sync: Copy the backend Swagger snapshot and problem catalog — make api:sync [SWAGGER=../backend/docs/swagger.yaml]
@@ -66,8 +66,12 @@ icons\:sync:
 brand\:sync:
 	$(NPM) run sync:brand
 
+## brand:check: Check that the logo SVGs match src/data/tokens.json
+brand\:check:
+	$(NPM) run check:brand
+
 ##.
-## verify: Run versions:check, tokens:check, types:check, build and links:check
+## verify: Run versions:check, tokens:check, brand:check, types:check, build and links:check
 verify:
 	$(NPM) run validate
 

@@ -1,5 +1,7 @@
 // Draws the Open AIQ logo for every place it appears, from one glyph and the
 // brand colors in src/data/tokens.json. Run from docs/ with `make brand:sync`.
+// With --check (`make brand:check`) it only checks the SVGs, since PNG and
+// font rendering differ slightly from machine to machine.
 //
 // The mark is lucide's "wind" icon (ISC license, https://lucide.dev), on a
 // rounded sand tile with a wood outline: Sand & Sage. It writes:
@@ -13,12 +15,12 @@
 //
 // Outputs in sibling repositories are written only when that repository is
 // checked out next to docs, so docs works on its own.
-import { existsSync, mkdirSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import sharp from "sharp";
+import { available, check, readJson, syncText } from "./lib/outputs.mjs";
 
-const tokens = JSON.parse(await readFile(resolve("src/data/tokens.json"), "utf8"));
+const tokens = await readJson("src/data/tokens.json");
 const brand = (mode) => tokens.brand[mode];
 
 // lucide "wind", drawn in a 24 × 24 box.
@@ -81,14 +83,22 @@ const mark = svg(
     "</g>",
 );
 
-const SVGS = [
-  { path: "src/assets/brand/wind-mark.svg", contents: mark },
-  { path: "src/assets/brand/logo-light.svg", contents: tile(light) },
-  { path: "src/assets/brand/logo-dark.svg", contents: tile(dark) },
-  { path: "src/assets/brand/app-icon.svg", contents: fullBleed },
-  { path: "public/favicon.svg", contents: favicon },
-  { path: "../frontend/public/favicon.svg", contents: favicon, repo: "../frontend" },
-];
+const stale = await syncText([
+  { path: "src/assets/brand/wind-mark.svg", build: () => mark },
+  { path: "src/assets/brand/logo-light.svg", build: () => tile(light) },
+  { path: "src/assets/brand/logo-dark.svg", build: () => tile(dark) },
+  { path: "src/assets/brand/app-icon.svg", build: () => fullBleed },
+  { path: "public/favicon.svg", build: () => favicon },
+  { path: "../frontend/public/favicon.svg", build: () => favicon, repo: "../frontend" },
+]);
+if (stale) {
+  console.error("The logo SVGs are out of date. Run `make brand:sync` in docs/ and commit the results.");
+  process.exit(1);
+}
+if (check) {
+  console.log("Logo SVGs are up to date.");
+  process.exit(0);
+}
 
 const IOS = "../app/ios/Runner/Assets.xcassets/AppIcon.appiconset";
 const iosSizes = [
@@ -119,21 +129,6 @@ const PNGS = [
   { path: "../app/web/icons/Icon-maskable-192.png", size: 192, source: "full", repo: "../app" },
   { path: "../app/web/icons/Icon-maskable-512.png", size: 512, source: "full", repo: "../app" },
 ];
-
-const skipped = new Set();
-const available = (repo) => {
-  if (!repo || existsSync(resolve(repo))) return true;
-  if (!skipped.has(repo)) console.log(`Skipped ${repo} outputs (it isn't checked out)`);
-  skipped.add(repo);
-  return false;
-};
-
-for (const { path, contents, repo } of SVGS) {
-  if (!available(repo)) continue;
-  mkdirSync(dirname(resolve(path)), { recursive: true });
-  await writeFile(resolve(path), contents);
-  console.log(`Wrote ${path}`);
-}
 
 const sources = { tile: Buffer.from(tile(light)), full: Buffer.from(fullBleed) };
 for (const { path, size, source, repo } of PNGS) {

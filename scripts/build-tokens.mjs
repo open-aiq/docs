@@ -7,14 +7,13 @@
 // Outputs in sibling repositories (../frontend, ../app, ../device) are written only when
 // that repository is checked out next to docs, so docs CI works on its own.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
+import { check, readJson, SKIP, syncText } from "./lib/outputs.mjs";
 
-const check = process.argv.includes("--check");
-const tokens = JSON.parse(await readFile(resolve("src/data/tokens.json"), "utf8"));
-const icons = JSON.parse(await readFile(resolve("src/data/icons.json"), "utf8"));
+const tokens = await readJson("src/data/tokens.json");
+const icons = await readJson("src/data/icons.json");
 const MODES = ["light", "dark"];
 const HEADER = "Generated from docs/src/data/tokens.json by `make tokens:sync` in docs/. Don't edit.";
 
@@ -29,6 +28,16 @@ const color = (mode, role) => {
 };
 const brand = (mode, name) => tokens.brand[mode][name];
 const easing = `cubic-bezier(${tokens.motion.easing.calm.join(", ")})`;
+const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+// Radii, durations and easing, which don't change with the theme.
+const motionVars = (prefix) => {
+  const vars = {};
+  for (const [name, px] of Object.entries(tokens.radius)) vars[`${prefix}-radius-${name}`] = `${px / 16}rem`;
+  for (const [name, ms] of Object.entries(tokens.motion.duration)) vars[`${prefix}-duration-${name}`] = `${ms}ms`;
+  vars[`${prefix}-ease`] = easing;
+  return vars;
+};
 
 // --- Web dashboard (shadcn variables) ---------------------------------------
 
@@ -84,9 +93,7 @@ function webVars(mode) {
   vars["shadow-rest"] = tokens.shadow[mode].rest;
   vars["shadow-hover"] = tokens.shadow[mode].lift;
   if (mode === "light") {
-    for (const [name, px] of Object.entries(tokens.radius)) vars[`aiq-radius-${name}`] = `${px / 16}rem`;
-    for (const [name, ms] of Object.entries(tokens.motion.duration)) vars[`aiq-duration-${name}`] = `${ms}ms`;
-    vars["aiq-ease"] = easing;
+    Object.assign(vars, motionVars("aiq"));
     vars["aiq-float-distance"] = `${tokens.motion.floatDistance}px`;
   }
   return vars;
@@ -165,13 +172,11 @@ function docsVars(mode) {
   vars["oa-shadow-rest"] = tokens.shadow[mode].rest;
   vars["oa-shadow-lift"] = tokens.shadow[mode].lift;
   for (const role of Object.keys(tokens.color[mode])) {
-    vars[`oa-${role.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = color(mode, role);
+    vars[`oa-${kebab(role)}`] = color(mode, role);
   }
   vars["oa-raised"] = color(mode, mode === "light" ? "surfaceContainerLowest" : "surfaceContainer");
   if (mode === "light") {
-    for (const [name, px] of Object.entries(tokens.radius)) vars[`oa-radius-${name}`] = `${px / 16}rem`;
-    for (const [name, ms] of Object.entries(tokens.motion.duration)) vars[`oa-duration-${name}`] = `${ms}ms`;
-    vars["oa-ease"] = easing;
+    Object.assign(vars, motionVars("oa"));
     tokens.aqi.bands.forEach((band, index) => {
       vars[`oa-aqi-${index + 1}-bg`] = band.bg;
       vars[`oa-aqi-${index + 1}-fg`] = band.fg;
@@ -268,6 +273,8 @@ function appDart() {
 
 // The app formats Dart with `dart format`, so run generated Dart through it
 // too; otherwise the app's format check and this generator would disagree.
+// Without dart, a check skips the file (it can't reproduce the formatting) and
+// a sync writes it unformatted.
 function formatDart(source) {
   const dir = mkdtempSync(join(tmpdir(), "aiq-tokens-"));
   const file = join(dir, "tokens.g.dart");
@@ -276,6 +283,7 @@ function formatDart(source) {
     execFileSync("dart", ["format", "--language-version=latest", file], { stdio: "ignore" });
     return readFileSync(file, "utf8");
   } catch {
+    if (check) return SKIP;
     console.warn("dart isn't available, so tokens.g.dart is unformatted. Run `make format:fix` in app/.");
     return source;
   } finally {
@@ -319,35 +327,14 @@ function deviceRust() {
 
 // --- Write or check ----------------------------------------------------------
 
-const OUTPUTS = [
+const stale = await syncText([
   { path: "src/styles/tokens.css", build: docsTokensCss },
   { path: "../frontend/src/styles/tokens.css", build: frontendTokensCss, repo: "../frontend" },
   { path: "../frontend/src/lib/aqi-bands.g.js", build: frontendAqiJs, repo: "../frontend" },
   { path: "../frontend/src/components/icons.g.jsx", build: frontendIconsJsx, repo: "../frontend" },
   { path: "../app/lib/tokens.g.dart", build: () => formatDart(appDart()), repo: "../app" },
   { path: "../device/src/aqi/bands.g.rs", build: deviceRust, repo: "../device" },
-];
-
-let stale = 0;
-for (const output of OUTPUTS) {
-  if (output.repo && !existsSync(resolve(output.repo))) {
-    console.log(`Skipped ${output.path} (${output.repo} isn't checked out)`);
-    continue;
-  }
-  const target = resolve(output.path);
-  const contents = output.build();
-  if (check) {
-    const current = existsSync(target) ? await readFile(target, "utf8") : "";
-    if (current !== contents) {
-      console.error(`Stale: ${output.path}`);
-      stale += 1;
-    }
-    continue;
-  }
-  mkdirSync(dirname(target), { recursive: true });
-  await writeFile(target, contents);
-  console.log(`Wrote ${output.path}`);
-}
+]);
 
 if (stale) {
   console.error("Design tokens are out of date. Run `make tokens:sync` in docs/ and commit the results.");
