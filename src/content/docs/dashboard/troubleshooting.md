@@ -30,7 +30,7 @@ logs, Wi-Fi, `DEVID`/`DEVKEY` and `BACKEND_BASE_URL`. The first upload comes sho
 
 ## Upload returns 401
 
-The backend needs both `X-Device-ID` and `X-Device-Key`. Use the public `dev_…` ID, not the UUID in dashboard URLs. After rotating a key, re-provision the monitor.
+The backend needs both `X-Device-ID` and `X-Device-Key`. Use the public `dev_…` ID, not the UUID in dashboard URLs. After replacing a key, re-provision the monitor.
 
 ## Device is missing from the map
 

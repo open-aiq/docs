@@ -10,13 +10,13 @@ Each caller has its own credential and reaches only its part of the API:
 | Caller | Credential | Scope |
 | --- | --- | --- |
 | Dashboard | Clerk session token<br />`Authorization: Bearer …` | The signed-in owner's devices. The token's origin (`azp`) must be in `CLERK_AUTHORIZED_PARTIES`. |
-| Mobile app | Clerk session token | Same as the dashboard, plus registering devices and rotating their keys. Mobile tokens have no origin; they're accepted when `CLERK_ALLOW_NATIVE_CLIENTS=true`. |
+| Mobile app | Clerk session token | Same as the dashboard, plus registering devices and replacing their keys. Mobile tokens have no origin; they're accepted when `CLERK_ALLOW_NATIVE_CLIENTS=true`. |
 | Monitor | `X-Device-ID`<br />`X-Device-Key` | Its own:<br />Readings<br />Logs<br />Update job |
 | Release pipeline | `Authorization: Bearer <FIRMWARE_PUBLISH_TOKEN>` | Publishing firmware releases only |
 | Anyone | none | Public device pages<br />The map<br />Only for devices an owner made public |
 
 The device ID (`dev_…`) is public. The device key (`sk_…`) is secret and shown
-only once, at creation or key rotation. Those two requests are accepted only
+only once, when it's created or replaced. Those two requests are accepted only
 from the mobile app; a dashboard session gets `403 mobile-app-required`. The
 app sends the key to the monitor over the encrypted Bluetooth link and never
 displays it.
