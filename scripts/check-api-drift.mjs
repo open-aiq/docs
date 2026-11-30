@@ -20,16 +20,17 @@ if (local !== remote) {
 }
 console.log("API snapshot matches open-aiq/backend main.");
 
-const localProblems = (
-  await readFile("src/assets/openapi/problems.json", "utf8")
-).trimEnd();
+// Compare the catalog as data, so formatting differences don't count as drift.
+const localProblems = JSON.stringify(
+  JSON.parse(await readFile("src/assets/openapi/problems.json", "utf8")),
+);
 const problemURL = new URL("problems.json", upstream).href;
 const problemResponse = await fetch(problemURL);
 if (!problemResponse.ok)
   throw new Error(
     `Unable to download ${problemURL}: HTTP ${problemResponse.status}`,
   );
-const remoteProblems = (await problemResponse.text()).trimEnd();
+const remoteProblems = JSON.stringify(await problemResponse.json());
 if (localProblems !== remoteProblems) {
   console.error(
     "The committed problem catalog differs from open-aiq/backend main.",
