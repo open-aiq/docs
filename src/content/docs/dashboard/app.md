@@ -18,9 +18,10 @@ it on your phone with `make dev:prod`.
   ID, plus Wi-Fi, location, device details and factory reset. The app is also the only place to replace
   a monitor's key: while connected, it rotates the key and sends the new one
   to the monitor in one step.
-- **Your account.** Tap your avatar for app settings such as light or dark
-  mode, **Manage account** (username, sign-in methods, deleting your account)
-  and **Sign out**.
+- **Your account.** Tap your avatar to pick light or dark mode, open
+  **Settings** (where **Manage account** covers your username, sign-in methods
+  and deleting your account), open the **Docs** or the **Public map**, or
+  **Sign out**.
 - **Firmware updates.** Approve an **Update available** badge and watch it
   download and install. See [Firmware updates](../../device/ota/).
 - **Logs.** Warnings, errors and key events from the monitor.

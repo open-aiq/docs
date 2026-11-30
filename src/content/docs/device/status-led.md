@@ -11,8 +11,8 @@ I keep it dim on purpose, at about 10% brightness, so it's fine next to a
 bed.
 
 :::note
-The light is the onboard LED of the ESP32-S3-DevKitC-1, or D1 on the SMT
-board. DevKitC-1 v1.0 and the SMT board use GPIO 48; v1.1 moved it to GPIO 38.
+The light is the onboard LED of the ESP32-S3-DevKitC-1. DevKitC-1 v1.0 uses
+GPIO 48; v1.1 moved it to GPIO 38.
 The firmware sends the same signal to both, so it lights on either. The monitor
 works the same without it.
 :::

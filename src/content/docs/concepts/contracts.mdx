@@ -25,6 +25,8 @@ Everything talks to one backend under `/api/v1`. What a caller can reach depends
   ]}
 />
 
+The diagram leaves out the aggregate `GET /air-quality/{current,historical,custom}` routes and `POST /firmware/releases`, which registers an update with the publish token. The [API reference](../../api/) has them all.
+
 Adding a monitor and replacing its key only work from the app, so a browser gets a 403 [`mobile-app-required`](../../reference/errors/#mobile-app-required) problem instead. Today only the app uses the update and log routes. The monitor uploads one averaged reading every 10 minutes:
 
 ```json title="POST /data"
