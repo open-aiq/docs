@@ -1,0 +1,124 @@
+---
+title: Shared contracts
+description: The agreements between the monitor, backend, dashboard and app, and what to check when you change one.
+---
+
+import AqiBands from "../../../components/AqiBands.astro";
+import ContractHub from "../../../components/ContractHub.astro";
+import ContractSequence from "../../../components/ContractSequence.astro";
+
+Each part of Open AIQ lives in its own repository, so the parts agree on a few things: the API, how a monitor proves who it is, the Bluetooth commands, and what AQI means. These are the contracts. Change one side without the other and something stops working, often quietly, so it's worth a careful look.
+
+## API routes and JSON
+
+Everything talks to one backend under `/api/v1`. What a caller can reach depends on how it signs in.
+
+<ContractHub
+  label="Who calls which backend routes, grouped by how they sign in"
+  hub="Backend"
+  tech="Go · /api/v1"
+  groups={[
+    { title: "Signed-in owner", badge: "Clerk", items: ["GET /devices", "PATCH /devices/:id", "DELETE /devices/:id", "GET /devices/:id/current", "GET /devices/:id/historical", "GET /devices/:id/ota", "POST …/ota/approve", "POST …/ota/cancel", "GET /devices/:id/logs", "DELETE /account"] },
+    { title: "App only", badge: "Clerk · native", items: ["POST /devices", "POST /devices/:id/rotate-key"] },
+    { title: "Anyone", badge: "Public", items: ["GET /public/devices", "GET /public/devices/:id", "…/current", "…/historical", "GET /public/map/devices"] },
+    { title: "Monitor", badge: "Device key", items: ["POST /data", "GET /device/ota", "POST /device/ota/status", "POST /device/logs"] },
+  ]}
+/>
+
+Adding a monitor and replacing its key only work from the app, so a browser gets a 403 [`mobile-app-required`](../../reference/errors/#mobile-app-required) problem instead. Today only the app uses the update and log routes. The monitor uploads one averaged reading every 10 minutes:
+
+```json title="POST /data"
+{
+  "pms_data": { "pm1_0": 4, "pm2_5": 7, "pm10_0": 9, "provider": "pms5003" },
+  "aqi": 39,
+  "temperature_data": {
+    "temperature": 22.4, "humidity": 48.1, "heat_index": 22.2, "provider": "sht30"
+  },
+  "location": { "lat": 24.8607, "lon": 67.0011, "provider": "mobile" }
+}
+```
+
+**Before you change it:** update the handler annotations and run `make swagger:gen` in the backend, then `make api:sync` in docs. Check `frontend/src/lib/api.js`, `app/lib/api/api_client.dart` and, for device routes, `device/src/device_api/`. The [API reference](../../api/) and [errors](../../reference/errors/) list every route and problem.
+
+## Device credentials
+
+A monitor proves who it is with an ID and a secret key on every request. The backend issues them when the app adds the monitor, the app hands them over Bluetooth, and the backend keeps only a hash of the key.
+
+<ContractSequence
+  label="How a monitor gets its credentials and uses them"
+  lanes={[
+    { id: "app", label: "App", tech: "Flutter" },
+    { id: "api", label: "Backend", tech: "Go" },
+    { id: "dev", label: "Monitor", tech: "ESP32-S3" },
+  ]}
+  steps={[
+    { from: "app", to: "api", label: "POST /devices" },
+    { from: "api", to: "app", label: "dev_… + sk_…", note: "The key is shown once" },
+    { from: "app", to: "dev", label: "DEVID:<id>  DEVKEY:<key>", note: "Over the paired Bluetooth link" },
+    { from: "dev", to: "api", label: "X-Device-ID  X-Device-Key", note: "Plus X-Firmware-Version, on every request" },
+    { from: "api", to: "dev", label: "2xx, or 401 if the key is wrong" },
+  ]}
+/>
+
+The backend compares a SHA-256 hash of the key in constant time. A missing or malformed `X-Firmware-Version` never blocks an upload; a valid one shows up as the monitor's firmware version.
+
+**Before you change it:** the header names live in `backend/internal/platform/middleware/deviceauth.go` and `device/src/device_api/`. Monitors already out there only learn new headers through an update, and the update check itself uses the old ones, so keep the old names working.
+
+## Bluetooth setup
+
+The app sets up a monitor over the Nordic UART Service (a standard Bluetooth serial channel): short text commands, one per line, on a link that only opens after passkey pairing.
+
+<ContractSequence
+  label="A Bluetooth setup session between the app and the monitor"
+  lanes={[
+    { id: "app", label: "App", tech: "flutter_blue_plus" },
+    { id: "dev", label: "Monitor", tech: "Nordic UART" },
+  ]}
+  steps={[
+    { from: "dev", label: "Hold the pair button for 3 s. A passkey shows on the screen for you to type into the app." },
+    { from: "app", to: "dev", label: "INFO" },
+    { from: "dev", to: "app", label: "INFO_BEGIN … INFO_END", note: "Firmware, ID, Wi-Fi, last upload" },
+    { from: "app", to: "dev", label: "DEVID:<id>  DEVKEY:<key>" },
+    { from: "app", to: "dev", label: "SCAN" },
+    { from: "dev", to: "app", label: "SCAN_BEGIN  NET:<rssi>,<security>,<ssid>  SCAN_END" },
+    { from: "app", to: "dev", label: "SSID:<ssid>  PASS:<password>", note: "LAT: and LON: too, if you share a location" },
+    { from: "app", to: "dev", label: "SAVE" },
+    { from: "dev", to: "app", label: "SAVE_BEGIN  SAVE_OK  IP:<ip>  SAVE_END", note: "Or SAVE_FAILED:WIFI or SAVE_FAILED:STORAGE" },
+    { from: "app", label: "The app watches the backend until the first reading arrives." },
+  ]}
+/>
+
+- **Framing.** Each command is one UTF-8 line ending in `\n`, at most 512 bytes. Setters answer `OK: <KEY> set to <value>`, without echoing passwords or keys. Errors are `ERROR:<code>`, and multi-line answers sit between `_BEGIN` and `_END` markers.
+- **Service.** `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`. The app writes to `6E400002-…` and the monitor notifies on `6E400003-…`, both encrypted and authenticated.
+
+**Before you change it:** keep `device/src/ble/wire.rs` and `app/lib/ble/protocol.dart` in step. The firmware test `wire_format_is_unchanged` and the app's in-memory device catch most slips. The full command list is in [BLE provisioning](../../device/ble/).
+
+## AQI, units and timing
+
+The monitor works out the AQI from PM2.5 and PM10 itself, and the backend stores the number as it arrives. The band names and colors come from one file, the design tokens, so every screen agrees.
+
+<ContractHub
+  label="The AQI bands flow from the design tokens into generated files in every repository"
+  hub="tokens.json"
+  tech="docs · make tokens:sync"
+  groups={[
+    { title: "Dashboard", items: ["src/lib/aqi-bands.g.js"] },
+    { title: "App", items: ["lib/tokens.g.dart"] },
+    { title: "Monitor", badge: "screen + LED", items: ["src/aqi/bands.g.rs"] },
+    { title: "Docs", items: ["src/styles/tokens.css"] },
+  ]}
+/>
+
+<AqiBands />
+
+| Reading | Unit | Notes |
+| --- | --- | --- |
+| PM1.0, PM2.5, PM10 | µg/m³ | Whole numbers from the PMS5003 |
+| AQI | US EPA index | Whole number, worked out on the monitor |
+| Temperature, heat index | °C | From the SHT30 |
+| Humidity | % | 0–100 |
+| Location | degrees | Optional. `0, 0` on the monitor means no location, and the field is left out |
+
+The monitor reads climate every 20 seconds, wakes the particle sensor every 5 minutes, and uploads every 10 minutes. [AQI and measurements](../aqi/) explains the averaging.
+
+**Before you change it:** change bands only in `docs/src/data/tokens.json`, then run `make tokens:sync`; `make verify` fails if a copy drifts. A new unit or field name touches the upload, the backend validation, the dashboard and app formatters, and the app's live `READING` parser.

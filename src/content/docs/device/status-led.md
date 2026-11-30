@@ -7,11 +7,11 @@ The monitor has one small RGB light. It tells you what the board is doing when
 you can't see the serial log, or when the screen itself is the problem. When
 all is well, its slow blink also carries the color of the air.
 
-We keep it dim on purpose, at about 10% brightness, so it's fine next to a
+I keep it dim on purpose, at about 10% brightness, so it's fine next to a
 bed.
 
 :::note
-The light is the onboard LED of the ESP32-S3-DevKitC-1, or D1 on our SMT
+The light is the onboard LED of the ESP32-S3-DevKitC-1, or D1 on the SMT
 board. DevKitC-1 v1.0 and the SMT board use GPIO 48; v1.1 moved it to GPIO 38.
 The firmware sends the same signal to both, so it lights on either. The monitor
 works the same without it.
@@ -76,5 +76,5 @@ If the light is dim green but never ticks, the particle sensor is powered but
 its readings aren't arriving. Check the sensor's TX wire.
 
 Still stuck? [Troubleshooting](../../dashboard/troubleshooting/) has more, and
-we're happy to help in a
-[GitHub issue](https://github.com/open-aiq/device/issues).
+I'm happy to help by email at
+[hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com).

@@ -4,6 +4,7 @@ import starlightOpenAPI, { openAPISidebarGroups } from "starlight-openapi";
 
 export default defineConfig({
   site: "https://docs.air-iq.net",
+  redirects: { "/": "/overview/", "/contributing/": "/quick-start/" },
   integrations: [
     starlight({
       title: "Open AIQ",
@@ -72,12 +73,12 @@ export default defineConfig({
           items: [
             { label: "AQI and measurements", link: "/concepts/aqi/" },
             { label: "Data and security", link: "/concepts/data-security/" },
+            { label: "Shared contracts", link: "/concepts/contracts/" },
           ],
         },
         {
           label: "Contribute",
           items: [
-            { label: "Contributor setup", link: "/contributing/" },
             { label: "Visual playground", link: "/contributing/visual-playground/" },
             { label: "API conventions", link: "/reference/api/" },
             { label: "API errors", link: "/reference/errors/" },

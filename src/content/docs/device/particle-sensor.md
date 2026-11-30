@@ -1,17 +1,17 @@
 ---
 title: The particle sensor
-description: Why the PMS5003 rests between readings, what averaging can and can't fix, and the sensors we compared it with.
+description: Why the PMS5003 rests between readings, what averaging can and can't fix, and the sensors I compared it with.
 ---
 
 The monitor measures particles with a Plantower **PMS5003**. It pulls air
 through with a small fan and counts particles with a laser. Both parts wear out
-with use, so we let the sensor rest between short bursts. This page explains
-that choice, what averaging can and can't fix, and the other sensors we looked
-at. Every claim links to its source, and we've noted where a source is weaker.
+with use, so the firmware lets the sensor rest between short bursts. This page explains
+that choice, what averaging can and can't fix, and the other sensors I looked
+at. Every claim links to its source, and I've noted where a source is weaker.
 
 ## What the datasheet says
 
-These come from Plantower's PMS5003 manual, V2.3 (2016). We keep a copy in the
+These come from Plantower's PMS5003 manual, V2.3 (2016). I keep a copy in the
 firmware repo under
 [`docs/datasheets/`](https://github.com/open-aiq/device/tree/main/docs/datasheets),
 with its checksum and page numbers.
@@ -30,9 +30,9 @@ Two honest caveats from the same manual: Plantower only promises that its
 sensors agree with each other, not with reference instruments, and it rates
 the sensor for normal indoor air, asking for extra protection outdoors.
 
-## Why we let it rest
+## Why it rests
 
-A sensor that runs all day ages fast. The best long-term look we found is a
+A sensor that runs all day ages fast. The best long-term look I found is a
 large study of PurpleAir monitors, each with two PMS5003s running
 nonstop ([deSouza et al., 2023](https://doi.org/10.1039/D2EA00142J)). The two
 sensors in a monitor disagree more often as they age, and their bias **rises
@@ -42,24 +42,24 @@ sharply after about 3.5 years**, more so in hot, humid places. That lines up wit
 Sleep stops both the fan and the laser, so a sensor that runs a fifth of the
 time spends a fifth as many hours on its wearing parts. Here's the cycle:
 
-1. Every 5 minutes, we wake the sensor.
-2. We ignore its readings for 30 s while the fan settles, as the datasheet asks.
-3. We average every reading for the next 30 s, about 13 of them.
+1. Every 5 minutes, the firmware wakes the sensor.
+2. It ignores the readings for 30 s while the fan settles, as the datasheet asks.
+3. It averages every reading for the next 30 s, about 13 of them.
 4. It sleeps for the remaining 4 minutes.
 
 Waking it takes a little care. After a few minutes asleep, the sensor can miss
-a command sent right after the wake and then stay silent. So we send the wake
+a command sent right after the wake and then stay silent. So the firmware sends the wake
 twice, 100 ms apart, before asking for readings. If nothing arrives within 5 s,
-the firmware sends the wake again and restarts the warm-up.
+it sends the wake again and restarts the warm-up.
 
 Each 10-minute upload averages two bursts, about 26 readings. The fan and laser
-run 60 s in every 5 minutes, so we expect roughly five times longer life.
-That's an estimate from running hours, not a measured result. No study we
+run 60 s in every 5 minutes, so I expect roughly five times longer life.
+That's an estimate from running hours, not a measured result. No study I
 found has tested it directly.
 
-What we give up: a short spike between bursts, like a burst of cooking smoke,
+What I give up: a short spike between bursts, like a burst of cooking smoke,
 can be missed. For readings shared every 10 minutes and viewed as hourly
-averages, we think that's a fair trade.
+averages, I think that's a fair trade.
 
 ## Averaging steadies readings, but doesn't correct them
 
@@ -76,30 +76,30 @@ typical error from 8 down to 3 µg/m³ on 24-hour averages
 PM2.5 = 0.524 × PM2.5 (CF=1) − 0.0862 × relative humidity + 5.75
 ```
 
-We don't apply this yet. It needs the sensor's CF=1 values (we send its
+I don't apply this yet. It needs the sensor's CF=1 values (the firmware sends its
 "atmospheric" values today) and a humidity reading next to the sensor, which
 the monitor already has. It's planned as a separate change, so for now please
 treat readings as useful for trends rather than exact values.
 
-## Other sensors we looked at
+## Other sensors I looked at
 
-We compared the PMS5003 with five other sensors before deciding to stay with
+I compared the PMS5003 with five other sensors before deciding to stay with
 it for now.
 
-| Sensor | What it offers | Why we're not switching |
+| Sensor | What it offers | Why I'm not switching |
 | --- | --- | --- |
-| **Sensirion SPS30** | Rated for "more than ten years", resists dust build-up, cleans its own fan weekly, reports every second | It lasts longer, but isn't clearly more accurate: in a field test it also read high, and it needs the same humidity correction. It costs about three times as much and needs a new driver and connector. It's our strongest candidate for the purpose-built board. |
-| **Sensirion SEN66 / SEN5x** | Particles plus temperature, humidity, VOC and NOx (and CO₂ on the SEN66) in one module | We'd pay for gas sensing we don't use yet, and it overlaps our SHT30. Worth another look if VOC or CO₂ joins the roadmap. |
+| **Sensirion SPS30** | Rated for "more than ten years", resists dust build-up, cleans its own fan weekly, reports every second | It lasts longer, but isn't clearly more accurate: in a field test it also read high, and it needs the same humidity correction. It costs about three times as much and needs a new driver and connector. It's my strongest candidate for the purpose-built board. |
+| **Sensirion SEN66 / SEN5x** | Particles plus temperature, humidity, VOC and NOx (and CO₂ on the SEN66) in one module | I'd pay for gas sensing the monitor doesn't use yet, and it overlaps the SHT30. Worth another look if VOC or CO₂ joins the roadmap. |
 | **Nova SDS011** | Popular with community networks; has a built-in timed sleep mode | Its laser is rated "up to 8000 hours", well short of the PMS5003's 3-year MTTF (about 26,000 hours), and it's bigger. |
-| **Honeywell HPMA115S0** | Compact, UART like ours | Its stated PM2.5 accuracy (±15 %) is looser than the PMS5003's, and Honeywell's own documents disagree on its life (20,000 hours or 10 years). |
+| **Honeywell HPMA115S0** | Compact, UART like the PMS5003 | Its stated PM2.5 accuracy (±15 %) is looser than the PMS5003's, and Honeywell's own documents disagree on its life (20,000 hours or 10 years). |
 | **Plantower PMSA003I** | The same Plantower design with an I²C connection | Same fan, laser and bias as the PMS5003, so it wouldn't help with any of this. |
 
 A year-long study ran eight SPS30s and eight PMS5003s next to a reference
 monitor in Southampton
 ([Bulot et al., 2023](https://eprints.soton.ac.uk/482725/)). Both reached
 reference-grade PM2.5 only after calibration that included humidity. That's
-the main lesson for us: calibration matters more than the choice between
-these two sensors, which is why it's our next step.
+the main lesson for me: calibration matters more than the choice between
+these two sensors, which is why it's my next step.
 
 ## Sources
 
@@ -122,10 +122,10 @@ How much weight each source carries:
 - **Agency field test** (independent):
   [South Coast AQMD AQ-SPEC evaluation of the SPS30](https://www.aqmd.gov/docs/default-source/aq-spec/field-evaluations/sensirion-sps30-evaluation-kit---field-evaluation.pdf).
 - **Weaker sources** (product pages and distributor listings): the SEN66 and
-  SEN5x details and the Honeywell figures. We couldn't confirm them in a
-  datasheet we could open, so treat them as indicative.
+  SEN5x details and the Honeywell figures. I couldn't confirm them in a
+  datasheet I could open, so treat them as indicative.
 
-What we couldn't verify, so we don't rely on it: the "8,000-hour laser" figure
+What I couldn't verify, so I don't rely on it: the "8,000-hour laser" figure
 often quoted for the PMS5003 (it isn't in Plantower's manual and seems to come
 from the SDS011's datasheet), and which sensor did better in the Southampton
-study (we couldn't access its detailed results).
+study (I couldn't access its detailed results).

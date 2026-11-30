@@ -1,76 +1,101 @@
 ---
-// The contracts shared between repositories, as chips that open to show
-// who depends on them. Native <details>, so it works without JavaScript.
+// The contracts shared between repositories, as cards. Each one reads top to
+// bottom: its name, then who produces it and who depends on it (a dotted trail
+// into a column of consumers), then a line on what it covers. It links to its
+// section on the Shared contracts page. Plain links, so it works without
+// JavaScript.
 
-const repos = { backend: 'Backend', dashboard: 'Dashboard', app: 'Mobile app', firmware: 'Firmware' } as const
+const repos = { backend: 'Backend', dashboard: 'Dashboard', app: 'App', firmware: 'Monitor', tokens: 'Tokens' } as const
 type Repo = keyof typeof repos
 
-const contracts: { title: string; detail: string; chips?: string[]; repos: Repo[] }[] = [
+const contracts: { title: string; detail: string; anchor: string; from: Repo[]; to: Repo[] }[] = [
   {
-    title: 'Routes and JSON',
-    detail: 'REST routes and their payloads.',
-    repos: ['backend', 'dashboard', 'app', 'firmware'],
+    title: 'API routes and JSON',
+    detail: 'Routes, payloads and who may call them.',
+    anchor: 'api-routes-and-json',
+    from: ['backend'],
+    to: ['dashboard', 'app', 'firmware'],
   },
   {
-    title: 'Device headers',
-    detail: 'How a monitor proves who it is.',
-    chips: ['X-Device-ID', 'X-Device-Key', 'X-Firmware-Version'],
-    repos: ['firmware', 'backend'],
+    title: 'Device credentials',
+    detail: 'The ID and key a monitor sends with every request.',
+    anchor: 'device-credentials',
+    from: ['backend'],
+    to: ['app', 'firmware'],
   },
   {
-    title: 'BLE commands',
-    detail: 'UUIDs, commands and reply framing.',
-    repos: ['firmware', 'app'],
+    title: 'Bluetooth setup',
+    detail: 'Pairing, commands and reply framing.',
+    anchor: 'bluetooth-setup',
+    from: ['app'],
+    to: ['firmware'],
   },
   {
-    title: 'AQI and units',
-    detail: 'AQI bands, units, sampling intervals and nullable location.',
-    repos: ['backend', 'dashboard', 'app', 'firmware'],
+    title: 'AQI, units and timing',
+    detail: 'Bands, units, intervals and optional location.',
+    anchor: 'aqi-units-and-timing',
+    from: ['tokens'],
+    to: ['dashboard', 'app', 'firmware'],
   },
 ]
 ---
 
-<div class="contracts not-content">
+<ul class="contracts not-content">
   {
     contracts.map((c) => (
-      <details class="c-item">
-        <summary>
-          {c.title}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m5 6 3 3 3-3" />
-          </svg>
-        </summary>
-        <div class="c-body">
-          <p>{c.detail}</p>
-          {c.chips && (
-            <p class="c-chips">
-              {c.chips.map((chip) => (
-                <code>{chip}</code>
+      <li>
+        <a class="c-card" href={`/concepts/contracts/#${c.anchor}`}>
+          <span class="c-title">{c.title}</span>
+          <span class="c-flow" aria-hidden="true">
+            <span class="c-from">
+              {c.from.map((r) => (
+                <span class="c-repo is-from">{repos[r]}</span>
               ))}
-            </p>
-          )}
-          <p class="c-repos">
-            <span class="sr-only">Check: </span>
-            {c.repos.map((r) => (
-              <span class="c-repo">{repos[r]}</span>
-            ))}
-          </p>
-        </div>
-      </details>
+            </span>
+            <span class="c-trail" />
+            <span class="c-to">
+              {c.to.map((r) => (
+                <span class="c-repo">{repos[r]}</span>
+              ))}
+            </span>
+          </span>
+          <span class="c-detail">{c.detail}</span>
+          <span class="sr-only">
+            {`Set by ${c.from.map((r) => repos[r]).join(', ')}; used by ${c.to.map((r) => repos[r]).join(', ')}.`}
+          </span>
+        </a>
+      </li>
     ))
   }
-</div>
+</ul>
 
 <style>
   .contracts {
     --c-line: var(--sl-color-hairline);
+    --c-sage: var(--oa-sage);
+    --c-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
     --c-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --c-shadow: var(--oa-shadow-rest);
+    --c-pill: 1.3rem;
+    --c-indent: 0.7rem;
+    --c-dots: radial-gradient(circle, var(--c-trail) 1.25px, transparent 1.75px);
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: 0.6rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
     margin: 1rem 0 2rem;
-    align-items: start;
+    padding: 0;
+    list-style: none;
   }
+  /* Each card spans three shared rows, so titles, trails and descriptions
+     line up across a row of cards. */
+  .contracts li,
+  .c-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0.7rem;
+  }
+  .contracts li { margin: 0; }
   .sr-only {
     position: absolute;
     width: 1px;
@@ -79,65 +104,80 @@ const contracts: { title: string; detail: string; chips?: string[]; repos: Repo[
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .c-item {
+  .c-card {
+    padding: 1rem 1.1rem 1.1rem;
     border: 1px solid var(--c-line);
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
-    box-shadow: 0 1px 2px rgb(59 39 22 / 0.05), 0 8px 20px -14px rgb(59 39 22 / 0.22);
-    transition: box-shadow 0.4s var(--c-ease), border-color 0.4s var(--c-ease);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--c-sage) 10%, transparent), transparent 45%),
+      color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
+    box-shadow: var(--c-shadow);
+    text-decoration: none;
+    transition: transform 0.4s var(--c-ease), box-shadow 0.4s var(--c-ease), border-color 0.4s var(--c-ease);
   }
-  .c-item[open] { border-color: color-mix(in srgb, var(--sl-color-accent) 40%, var(--c-line)); }
-  .c-item summary {
+  .c-card:hover,
+  .c-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--sl-color-accent) 40%, var(--c-line));
+    box-shadow: var(--oa-shadow-lift);
+  }
+  .c-card:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+
+  /* Producer, then a dotted trail into a spine that holds one dot per
+     consumer, with the consumers stacked in a column beside it. */
+  .c-flow { display: flex; align-items: center; align-self: center; }
+  .c-from { display: flex; flex-direction: column; gap: 0.3rem; }
+  .c-trail {
+    flex: 1;
+    min-width: 1.5rem;
+    height: 4px;
+    margin: 0 -2px 0 0.3rem;
+    background: var(--c-dots) 0 50% / 8px 4px repeat-x;
+  }
+  .c-to {
+    position: relative;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.7rem 0.95rem;
-    font-weight: 600;
-    font-size: 0.9375rem;
-    color: var(--sl-color-white);
-    list-style: none;
-    cursor: pointer;
-  }
-  .c-item summary::-webkit-details-marker { display: none; }
-  .c-item summary:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; border-radius: 1rem; }
-  .c-item summary svg {
-    flex: none;
-    width: 0.9rem;
-    height: 0.9rem;
-    fill: none;
-    stroke: var(--sl-color-text-accent);
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.4s var(--c-ease);
-  }
-  .c-item[open] summary svg { transform: rotate(180deg); }
-  .c-body { padding: 0 0.95rem 0.85rem; }
-  .c-body p { margin: 0; font-size: 0.875rem; color: var(--sl-color-gray-2); }
-  .c-chips,
-  .c-repos {
-    display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 0.3rem;
-    margin-top: 0.55rem !important;
+    padding-left: var(--c-indent);
   }
-  .c-chips code {
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--c-line);
-    border-radius: 0.4rem;
-    font-size: 0.75rem;
+  .c-to::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(var(--c-pill) / 2);
+    bottom: calc(var(--c-pill) / 2);
+    width: 4px;
+    background: var(--c-dots) 50% 0 / 4px 8px repeat-y;
+  }
+  .c-to .c-repo { position: relative; }
+  .c-to .c-repo::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--c-indent) - 1.5px);
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sl-color-accent);
+    transform: translateY(-50%);
   }
   .c-repo {
-    padding: 0.1rem 0.55rem;
+    padding: 0 0.6rem;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     font-weight: 600;
+    line-height: var(--c-pill);
+    white-space: nowrap;
     color: var(--sl-color-text-accent);
     background: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
   }
+  .c-repo.is-from { color: var(--sl-color-white); background: color-mix(in srgb, var(--c-sage) 22%, transparent); }
+  .c-title { font-weight: 600; line-height: 1.35; color: var(--sl-color-white); }
+  .c-detail { font-size: 0.875rem; color: var(--sl-color-gray-2); }
 
   @media (prefers-reduced-motion: reduce) {
-    .contracts * { transition: none !important; }
+    .c-card { transition: none; }
+    .c-card:hover, .c-card:focus-visible { transform: none; }
   }
 </style>

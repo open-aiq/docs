@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Fixes for common dashboard, API, and device problems.
 ---
 
-Most problems come down to one mismatched setting. Find yours below, and if you're still stuck, open an issue on [GitHub](https://github.com/open-aiq). We'll help you sort it out.
+Most problems come down to one mismatched setting. Find yours below, and if you're still stuck, email me at [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com). I'll help you sort it out.
 
 ## Sign-in loops or API 401
 

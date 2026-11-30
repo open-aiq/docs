@@ -5,7 +5,7 @@ description: Sampling, uploads and the OLED screens.
 
 The monitor reads temperature and humidity every **20 seconds**. The particle
 sensor works in short bursts instead: every 5 minutes it wakes, settles for
-30 s, and we average every reading from the next 30 s. Then it rests, which
+30 s, and the firmware averages every reading from the next 30 s. Then it rests, which
 helps it last longer. [The particle sensor](../particle-sensor/) explains why.
 
 Every **10 minutes** the monitor averages the window (two bursts, about 26

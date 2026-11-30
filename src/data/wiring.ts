@@ -52,7 +52,7 @@ export const cards: Card[] = [
   {
     id: 'overview-breadboard',
     title: 'Breadboard build',
-    body: 'The devkit is too wide for one breadboard, so it spans two, across the rails between them. We cut the rails off the top of the lower board and move them to its bottom edge, for the I²C bus. Jumper wires run to each part, in the usual colours. Turn off the breadboard to see the same wiring point to point.',
+    body: 'The devkit is too wide for one breadboard, so it spans two, across the rails between them. I cut the rails off the top of the lower board and move them to its bottom edge, for the I²C bus. Jumper wires run to each part, in the usual colours. Turn off the breadboard to see the same wiring point to point.',
     hint: 'Tap any wire or part to trace it.',
     layouts: ['breadboard'],
   },
@@ -138,7 +138,7 @@ export const cards: Card[] = [
     id: 'devkit',
     title: 'ESP32-S3 devkit',
     tech: 'DevKitC-1',
-    body: 'Runs the firmware. Every signal we use is on one header, and the status LED shows the AQI colour (GPIO 48, or 38 on v1.1 boards).',
+    body: 'Runs the firmware. Every signal the monitor uses is on one header, and the status LED shows the AQI colour (GPIO 48, or 38 on v1.1 boards).',
     links: [{ href: '/device/firmware/', label: 'Firmware' }],
   },
   {
