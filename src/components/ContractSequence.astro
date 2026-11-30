@@ -33,7 +33,7 @@ const rows = steps.map((s) => {
 })
 ---
 
-<figure class="seq not-content" aria-label={label}>
+<figure class="seq oa-panel not-content" aria-label={label}>
   <ol class="seq-lanes" aria-hidden="true" style={`--lanes:${n}`}>
     {lanes.map((l) => (
       <li>
@@ -75,24 +75,9 @@ const rows = steps.map((s) => {
   .seq {
     --s-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
     --s-line: var(--sl-color-hairline);
-    --s-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --s-ease: var(--oa-ease);
     margin: 1.25rem 0 2rem;
     padding: clamp(0.75rem, 3vw, 1.25rem);
-    border: 1px solid var(--s-line);
-    border-radius: 1.5rem;
-    background:
-      radial-gradient(circle at 6% 10%, color-mix(in srgb, var(--sl-color-accent) 10%, transparent), transparent 40%),
-      radial-gradient(circle at 96% 95%, color-mix(in srgb, var(--oa-sage) 10%, transparent), transparent 40%),
-      color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
-    box-shadow: var(--oa-shadow-rest);
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
   ol { list-style: none; margin: 0; padding: 0; }
 

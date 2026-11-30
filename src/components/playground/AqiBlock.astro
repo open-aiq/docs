@@ -1,6 +1,7 @@
 ---
 // The AQI block: the app's AqiBlock (home card) and AqiTile (inside the
 // monitor). The band label always sits next to the color.
+import './playground.css'
 import { band } from './aqi';
 
 interface Props {
@@ -37,6 +38,5 @@ const label = variant === 'block' ? info.short : info.label;
   .tile .caption { font-size: 0.8rem; opacity: 0.75; margin-top: 0.4rem; }
   .skeleton { background: var(--oa-surface-container-highest); animation: pg-pulse var(--oa-duration-pulse) ease-in-out infinite alternate; }
   .tile.skeleton { min-height: 13rem; }
-  @keyframes pg-pulse { from { opacity: 1; } to { opacity: 0.35; } }
   @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 </style>

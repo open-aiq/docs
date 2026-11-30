@@ -9,6 +9,7 @@
 // pointer can cross the small gap to reach its links. A click or Enter keeps
 // it open. Without JavaScript, the cards are listed compactly under the
 // caption. Motion is slow and gentle, and stops under prefers-reduced-motion.
+import MonitorShape from './MonitorShape.astro'
 
 interface Card {
   id: string
@@ -135,7 +136,7 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
 })
 ---
 
-<figure class="arch not-content" data-arch>
+<figure class="arch oa-panel not-content" data-arch>
   <svg viewBox="96 28 616 360" role="group" aria-label="System architecture: tap a part or a path for details">
     <!-- Trails -->
     {
@@ -185,14 +186,7 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
         <g class="a-float is-offset">
           <path class="a-antenna" d="M30,-46 v-18" />
           <circle class="a-led" cx="30" cy="-67" r="4" />
-          <rect class="a-body" x="-48" y="-48" width="96" height="70" rx="18" />
-          <rect class="a-screen" x="-34" y="-36" width="50" height="34" rx="8" />
-          <circle class="a-eye" cx="-18" cy="-23" r="3" />
-          <circle class="a-eye" cx="0" cy="-23" r="3" />
-          <path class="a-smile" d="M-17,-13 q8,7 16,0" />
-          <circle class="a-knob" cx="32" cy="-28" r="5" />
-          <circle class="a-knob" cx="32" cy="-11" r="5" />
-          <path class="a-vent" d="M-30,10 h44" />
+          <MonitorShape transform="translate(0 -13) scale(1.4) translate(-60 -52)" light={false} />
         </g>
       </g>
     </g>
@@ -297,226 +291,31 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
 </figure>
 
 <script>
-  // The card sits a small, easy-to-cross gap from its part, and stays inside
-  // the figure and the window by these margins.
-  const GAP = 8
-  const EDGE = 8
-  // After the pointer leaves a part, wait this long before closing its card,
-  // so the pointer can travel to the card (or briefly cross another part).
-  const LINGER = 320
-  const SWITCH = 180
-
-  for (const fig of document.querySelectorAll<HTMLElement>('[data-arch]')) {
-    const hits = [...fig.querySelectorAll<SVGGElement>('.a-hit')]
-    const panel = fig.querySelector<HTMLElement>('.a-panel')!
-    const cards = [...panel.querySelectorAll<HTMLElement>('.a-card')]
-
-    let owner: SVGGElement | null = null // the part whose card is showing
-    let pinned: SVGGElement | null = null // the part whose card stays open
-    let pointerType = 'mouse'
-    let timer = 0
-
-    const cardOf = (h: SVGGElement) => cards.find((c) => c.dataset.id === h.dataset.id)
-    const focusables = () => [...panel.querySelectorAll<HTMLElement>('.a-card.is-active a')]
-
-    // The part's resting box in viewport pixels, grown to its hover size, so
-    // the card doesn't shift while the part zooms or floats.
-    const boxOf = (h: SVGGElement) => {
-      const zoom = h.querySelector<SVGGraphicsElement>('.a-zoom')
-      const el = zoom ?? h
-      const m = (zoom ? h : el).getScreenCTM()
-      if (!m) return h.getBoundingClientRect()
-      const b = el.getBBox()
-      const k = zoom ? 1.1 : 1
-      const cx = b.x + b.width / 2
-      const cy = b.y + b.height / 2
-      const p = new DOMPoint(cx - (b.width * k) / 2, cy - (b.height * k) / 2).matrixTransform(m)
-      const q = new DOMPoint(cx + (b.width * k) / 2, cy + (b.height * k) / 2).matrixTransform(m)
-      return new DOMRect(p.x, p.y, q.x - p.x, q.y - p.y)
-    }
-
-    // Anchor the card beside its part: to the right, else the left, else
-    // below, else above, always kept inside the figure and the window.
-    const anchor = (h: SVGGElement) => {
-      const r = boxOf(h)
-      const fr = fig.getBoundingClientRect()
-      const w = panel.offsetWidth
-      const ht = panel.offsetHeight
-      const minX = Math.max(fr.left, 0) + EDGE
-      const maxX = Math.min(fr.right, innerWidth) - EDGE
-      const minY = EDGE
-      const maxY = innerHeight - EDGE
-      const clampX = (x: number) => Math.max(minX, Math.min(x, maxX - w))
-      const clampY = (y: number) => Math.max(Math.max(fr.top + EDGE, minY), Math.min(y, maxY - ht))
-      const midY = clampY(r.top + r.height / 2 - ht / 2)
-      const midX = clampX(r.left + r.width / 2 - w / 2)
-      let left: number
-      let top: number
-      if (r.right + GAP + w <= maxX) [left, top] = [r.right + GAP, midY]
-      else if (r.left - GAP - w >= minX) [left, top] = [r.left - GAP - w, midY]
-      else if (r.bottom + GAP + ht <= maxY) [left, top] = [midX, r.bottom + GAP]
-      else if (r.top - GAP - ht >= minY) [left, top] = [midX, r.top - GAP - ht]
-      else [left, top] = [midX, r.bottom + GAP]
-      panel.style.left = `${left - fr.left}px`
-      panel.style.top = `${top - fr.top}px`
-    }
-
-    const show = (h: SVGGElement | null) => {
-      clearTimeout(timer)
-      owner = h
-      fig.classList.toggle('has-active', !!h)
-      for (const x of hits) {
-        x.classList.toggle('is-active', !!h && x.dataset.id === h.dataset.id)
-        x.setAttribute('aria-expanded', String(x === h))
-      }
-      const card = h && cardOf(h)
-      for (const c of cards) c.classList.toggle('is-active', c === card)
-      panel.classList.toggle('is-open', !!card)
-      if (h) anchor(h)
-    }
-
-    const settle = () => show(pinned)
-    const later = (fn: () => void, ms: number) => {
-      clearTimeout(timer)
-      timer = window.setTimeout(fn, ms)
-    }
-    const pin = (h: SVGGElement | null) => {
-      pinned = h
-      fig.classList.toggle('is-pinned', !!h)
-    }
-
-    for (const h of hits) {
-      h.addEventListener('pointerdown', (e) => (pointerType = e.pointerType))
-      h.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse') return
-        if (owner === h) clearTimeout(timer)
-        // Crossing another part on the way to a card shouldn't swap it, so
-        // only switch once the pointer rests here for a moment.
-        else if (owner) later(() => show(h), SWITCH)
-        else show(h)
-      })
-      h.addEventListener('pointerleave', (e) => {
-        // Also drops a switch that hadn't happened yet.
-        if (e.pointerType === 'mouse' && owner) later(settle, LINGER)
-      })
-      h.addEventListener('focus', () => {
-        if (h.matches(':focus-visible')) show(h)
-      })
-      h.addEventListener('blur', (e) => {
-        const to = e.relatedTarget as Node | null
-        if (to && panel.contains(to)) return
-        if (owner === h && !h.matches(':hover')) settle()
-      })
-      h.addEventListener('click', () => {
-        if (pinned === h) {
-          pin(null)
-          if (pointerType !== 'mouse') show(null)
-          return
-        }
-        pin(h)
-        show(h)
-      })
-      h.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          pointerType = 'keyboard'
-          h.dispatchEvent(new MouseEvent('click'))
-        } else if (e.key === 'Escape') {
-          pin(null)
-          show(null)
-        } else if (e.key === 'Tab' && !e.shiftKey && owner === h) {
-          // Step from a part into its card's links before moving on.
-          const first = focusables()[0]
-          if (first) {
-            e.preventDefault()
-            first.focus()
-          }
-        }
-      })
-    }
-
-    panel.addEventListener('pointerenter', () => clearTimeout(timer))
-    panel.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse' && !panel.contains(document.activeElement)) later(settle, LINGER)
-    })
-    panel.addEventListener('keydown', (e) => {
-      if (!owner) return
-      const links = focusables()
-      const back = owner
-      if (e.key === 'Escape') {
-        pin(null)
-        show(null)
-        back.focus()
-      } else if (e.key === 'Tab' && e.shiftKey && document.activeElement === links[0]) {
-        e.preventDefault()
-        back.focus()
-      } else if (e.key === 'Tab' && !e.shiftKey && document.activeElement === links.at(-1)) {
-        const next = hits[hits.indexOf(back) + 1]
-        if (next) {
-          e.preventDefault()
-          next.focus()
-        }
-      }
-    })
-    panel.addEventListener('focusout', (e) => {
-      const to = e.relatedTarget as Node | null
-      if (to && (panel.contains(to) || hits.includes(to as SVGGElement))) return
-      settle()
-    })
-
-    // A tap or click anywhere else closes a card that was kept open.
-    document.addEventListener('pointerdown', (e) => {
-      if (pinned && !fig.contains(e.target as Node)) {
-        pin(null)
-        show(null)
-      }
-    })
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && pinned && !fig.contains(document.activeElement)) {
-        pin(null)
-        show(null)
-      }
-    })
-    addEventListener('resize', () => owner && anchor(owner))
-
-    fig.classList.add('is-ready')
-  }
+  import '../scripts/architecture-diagram.ts'
 </script>
 
 <style>
   .arch {
-    --a-ink: #3b2716;
-    --a-sand: #f1e6d6;
+    --a-ink: var(--oa-ink);
+    --a-sand: var(--oa-sand);
     --a-paper: #fbf6ee;
-    --a-wood: #c9a77c;
-    --a-sage: var(--oa-sage, #6f7f5c);
+    --a-wood: var(--oa-wood);
+    --a-sage: var(--oa-sage);
     --a-accent: var(--sl-color-accent);
     --a-screen-dark: #3b2716;
     --a-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
     --a-ground: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
     --a-card: color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
     --a-line: var(--sl-color-hairline);
-    --a-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-    --a-shadow: 0 1px 2px rgb(59 39 22 / 0.05), 0 10px 28px -14px rgb(59 39 22 / 0.24);
+    --a-ease: var(--oa-ease);
     position: relative;
     margin: 1.5rem 0 2.5rem;
     padding: clamp(0.75rem, 3vw, 1.5rem);
-    border: 1px solid var(--a-line);
-    border-radius: 1.5rem;
-    background:
-      radial-gradient(circle at 8% 15%, color-mix(in srgb, var(--sl-color-accent) 12%, transparent), transparent 42%),
-      radial-gradient(circle at 95% 90%, color-mix(in srgb, var(--a-sage) 12%, transparent), transparent 42%),
-      var(--a-card);
-    box-shadow: var(--a-shadow);
   }
   :global(:root[data-theme='dark']) .arch {
-    --a-ink: #f4e9da;
-    --a-sand: #3a2c1f;
     --a-paper: #46362a;
-    --a-wood: #8a6a48;
     --a-screen-dark: #21170e;
     --a-ground: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
-    --a-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 30px -14px rgb(0 0 0 / 0.6);
   }
   .arch svg {
     display: block;
@@ -528,16 +327,11 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
   /* Scene */
   .a-ground { fill: var(--a-ground); transition: fill 0.4s var(--a-ease); }
   .a-body { fill: var(--a-sand); stroke: var(--a-wood); stroke-width: 2.5; stroke-linejoin: round; }
-  .a-screen { fill: var(--a-sage); }
   .a-screen-dark { fill: var(--a-screen-dark); }
-  .a-eye { fill: #fff; }
-  .a-smile { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-  .a-knob { fill: var(--a-wood); }
-  .a-vent,
   .a-slot-line { fill: none; stroke: var(--a-wood); stroke-width: 2.5; stroke-linecap: round; opacity: 0.7; }
   .a-antenna,
   .a-stand { fill: none; stroke: var(--a-wood); stroke-width: 3; stroke-linecap: round; }
-  .a-led { fill: #f2c46d; }
+  .a-led { fill: var(--oa-highlight); }
   .a-track { fill: none; stroke: color-mix(in srgb, var(--a-sand) 25%, transparent); stroke-width: 4; }
   .a-track-path { fill: none; stroke: color-mix(in srgb, var(--a-sand) 25%, transparent); stroke-width: 5; stroke-linecap: round; }
   .a-ring { fill: none; stroke: var(--a-sage); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 75.4; stroke-dashoffset: 26; }
@@ -638,7 +432,7 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
   .arch.is-ready .a-card {
     padding: 0.85rem 1rem;
     border-color: color-mix(in srgb, var(--sl-color-accent) 30%, var(--a-line));
-    box-shadow: var(--oa-shadow-lift, var(--a-shadow));
+    box-shadow: var(--oa-shadow-lift);
   }
   .a-card {
     padding: 1rem 1.15rem;

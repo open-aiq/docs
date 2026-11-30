@@ -74,7 +74,7 @@ const contracts: { title: string; detail: string; anchor: string; from: Repo[]; 
     --c-line: var(--sl-color-hairline);
     --c-sage: var(--oa-sage);
     --c-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
-    --c-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --c-ease: var(--oa-ease);
     --c-shadow: var(--oa-shadow-rest);
     --c-pill: 1.3rem;
     --c-indent: 0.7rem;
@@ -96,14 +96,6 @@ const contracts: { title: string; detail: string; anchor: string; from: Repo[]; 
     row-gap: 0.7rem;
   }
   .contracts li { margin: 0; }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .c-card {
     padding: 1rem 1.1rem 1.1rem;
     border: 1px solid var(--c-line);

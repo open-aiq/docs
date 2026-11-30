@@ -1,6 +1,8 @@
 ---
 // Small animated scenes for each roadmap audience. Decorative only. Motion is
 // slow and gentle, and stops under prefers-reduced-motion.
+import MonitorShape from './MonitorShape.astro'
+
 interface Props {
   persona: 'dev' | 'maker' | 'everyone' | string
 }
@@ -76,11 +78,7 @@ const { persona } = Astro.props
       <g>
         {/* Shelf with the finished monitor */}
         <rect class="p-wood" x="150" y="96" width="70" height="7" rx="3.5" />
-        <rect class="p-device" x="162" y="62" width="40" height="34" rx="9" />
-        <rect class="p-screen" x="169" y="69" width="26" height="16" rx="4" />
-        <path class="p-smile" d="M177 76c2 3 8 3 10 0" />
-        <circle class="p-eye" cx="178" cy="74" r="1.2" />
-        <circle class="p-eye" cx="186" cy="74" r="1.2" />
+        <MonitorShape transform="translate(182 79) scale(0.6) translate(-60 -52)" />
         {/* Fresh-air waves */}
         <path class="p-wave p-wave-1" d="M208 70c6 6 6 14 0 20" />
         <path class="p-wave p-wave-2" d="M214 64c10 10 10 22 0 32" />
@@ -111,24 +109,21 @@ const { persona } = Astro.props
 
 <style>
   .persona {
-    --p-ink: #3b2716;
+    --p-ink: var(--oa-ink);
     --p-skin: #e8c39e;
     --p-hair: #4a3426;
     --p-shirt: var(--sl-color-accent);
-    --p-wood: #c9a77c;
-    --p-sage: var(--oa-sage, #6f7f5c);
-    --p-sand: #f1e6d6;
+    --p-wood: var(--oa-wood);
+    --p-sage: var(--oa-sage);
+    --p-sand: var(--oa-sand);
     --p-ground: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
     width: 100%;
     height: auto;
     overflow: visible;
   }
   :global(:root[data-theme='dark']) .persona {
-    --p-ink: #f4e9da;
     --p-skin: #d9b18a;
     --p-hair: #2a1d10;
-    --p-wood: #8a6a48;
-    --p-sand: #3a2c1f;
     --p-ground: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
   }
 
@@ -142,7 +137,7 @@ const { persona } = Astro.props
   .p-ink-fill { fill: var(--p-ink); opacity: 0.85; }
   .p-board { fill: var(--p-sage); }
   .p-chip { fill: var(--p-ink); opacity: 0.7; }
-  .p-led { fill: #f2c46d; }
+  .p-led { fill: var(--oa-highlight); }
   .p-bubble { fill: var(--p-sand); stroke: var(--p-wood); stroke-width: 1.5; }
   .p-code { fill: none; stroke: var(--sl-color-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .p-glasses { fill: none; stroke: var(--p-ink); stroke-width: 1.5; }
@@ -154,11 +149,7 @@ const { persona } = Astro.props
   .p-smoke,
   .p-steam { stroke: color-mix(in srgb, var(--p-ink) 35%, transparent); }
   .p-wave { stroke: var(--p-sage); }
-  .p-spark { fill: #f2c46d; }
-  .p-device { fill: var(--p-sand); stroke: var(--p-wood); stroke-width: 2; }
-  .p-screen { fill: var(--p-sage); }
-  .p-smile { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
-  .p-eye { fill: #fff; }
+  .p-spark { fill: var(--oa-highlight); }
   .p-pot { fill: var(--p-wood); }
   .p-leaf { fill: var(--p-sage); }
   .p-chair { fill: color-mix(in srgb, var(--sl-color-accent) 55%, var(--p-wood)); }

@@ -8,6 +8,7 @@
 // phase's own progress covers every labelled issue, grouped or not. If GitHub
 // is unreachable the phases are still returned, with `progress: null`.
 import roadmap from '../data/roadmap.json'
+import { githubGet } from './github'
 
 export type RoadmapGroup = {
   title: string
@@ -45,24 +46,10 @@ type SearchItem = {
   sub_issues_summary?: { completed: number; total: number }
 }
 
-const headers: Record<string, string> = {
-  Accept: 'application/vnd.github+json',
-  'User-Agent': 'open-aiq-docs',
-}
-const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN
-if (token) headers.Authorization = `Bearer ${token}`
-
 async function phaseIssues(label: string): Promise<SearchItem[] | null> {
   const q = encodeURIComponent(`org:${roadmap.org} is:issue label:"${label}"`)
-  try {
-    const response = await fetch(`https://api.github.com/search/issues?q=${q}&per_page=100`, { headers })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const { items } = (await response.json()) as { items: SearchItem[] }
-    return items
-  } catch (error) {
-    console.warn(`[roadmap] could not load ${label} issues: ${error}`)
-    return null
-  }
+  const result = await githubGet<{ items: SearchItem[] }>(`/search/issues?q=${q}&per_page=100`, 'roadmap', `${label} issues`)
+  return result?.items ?? null
 }
 
 // "app#16" for an issue from the search results.
