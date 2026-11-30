@@ -16,7 +16,7 @@ it on your phone with `make dev:prod`.
   plus a live reading every 20 seconds over Bluetooth when you're nearby.
 - **Monitor settings.** Everything the dashboard has, including the device
   ID, plus Wi-Fi, location, device details and factory reset. The app is also the only place to replace
-  a monitor's key: while connected, it rotates the key and sends the new one
+  a monitor's key: while connected, it makes a new key and sends it
   to the monitor in one step.
 - **Your account.** Tap your avatar to pick light or dark mode, open
   **Settings** (where **Manage account** covers your username, sign-in methods

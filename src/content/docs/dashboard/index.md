@@ -15,7 +15,7 @@ History has four timelines:
 
 Charts cover AQI, particulates, temperature, humidity and heat index when available. Missing data shows as a gap, not a zero.
 
-In device settings you can rename a monitor, mark it indoor or outdoor, make its readings public, share its location, copy its device ID, or delete it. To add a monitor or replace its key, use the [mobile app](./app/). It sends the key to the monitor over Bluetooth, so the secret never has to be copied by hand.
+In **Monitor settings** you can rename a monitor, mark it indoor or outdoor, make its readings public, share its location, copy its device ID, or delete it. To add a monitor or replace its key, use the [mobile app](./app/). It sends the key to the monitor over Bluetooth, so the secret never has to be copied by hand.
 
 The [mobile app](./app/) has the same views, plus live readings, firmware updates and device logs.
 
