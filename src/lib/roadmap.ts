@@ -20,6 +20,7 @@ export type RoadmapPhase = {
   id: number
   title: string
   persona: string
+  // Same as `title`; kept so existing /roadmap.json readers don't break.
   who: string
   summary: string
   url: string
@@ -103,7 +104,7 @@ async function build(): Promise<Roadmap> {
       status = 'current'
       currentFound = true
     }
-    return { id: phase.id, title: phase.title, persona: phase.persona, who: phase.who, summary: phase.summary, url: phaseUrl(phase.label), status, progress, groups }
+    return { id: phase.id, title: phase.title, persona: phase.persona, who: phase.title, summary: phase.summary, url: phaseUrl(phase.label), status, progress, groups }
   })
   const reachable = results.every((issues) => issues !== null)
   const allIssues = results.flatMap((issues) => issues ?? [])

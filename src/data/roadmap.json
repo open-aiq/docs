@@ -5,10 +5,9 @@
     {
       "id": 1,
       "label": "phase:1",
-      "title": "First device for fellow devs",
+      "title": "For devs",
       "persona": "dev",
-      "who": "For fellow devs",
-      "summary": "Can build the app and flash firmware? Everything's ready for you.",
+      "summary": "If you can build the app and flash firmware, everything you need for your own monitor is here.",
       "groups": [
         { "title": "Prototype 2 PCB on the ESP32 devkit", "issues": ["hardware#1"] },
         { "title": "A smoother, calmer mobile app", "issues": ["app#16"] },
@@ -18,12 +17,11 @@
     {
       "id": 2,
       "label": "phase:2",
-      "title": "Ready for makers",
+      "title": "For makers",
       "persona": "maker",
-      "who": "For makers",
-      "summary": "Build it by hand, and it all works. We've got you.",
+      "summary": "Build one by hand, get the app from the store, and have everything work together.",
       "groups": [
-        { "title": "A look and feel of our own", "issues": ["docs#6"] },
+        { "title": "A look and feel of its own", "issues": ["docs#6"] },
         { "title": "Tools to look after every monitor", "issues": ["backend#18"] },
         { "title": "The app in the stores", "issues": ["app#20"] },
         { "title": "The community map on your phone", "issues": ["app#23"] }
@@ -32,9 +30,8 @@
     {
       "id": 3,
       "label": "phase:3",
-      "title": "Ready for everyone",
+      "title": "For everyone",
       "persona": "everyone",
-      "who": "For everyone",
       "summary": "The finished monitor, for anyone curious about their air. No tech skills needed.",
       "groups": [
         { "title": "A compact, purpose-built circuit board", "issues": ["hardware#6"] },

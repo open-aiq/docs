@@ -4,7 +4,7 @@ description: What Open AIQ is and how its pieces fit.
 ---
 
 Open AIQ is an open-source air-quality monitor. A small device measures the
-air around it, shows what it finds on its screen, and sends readings to our
+air around it, shows what it finds on its screen, and sends readings to the
 backend. You set it up from your phone over Bluetooth, then follow it from the
 mobile app or the web dashboard.
 
@@ -20,5 +20,5 @@ which versions go together.
 
 One [Clerk](https://clerk.com) account signs you in to both the dashboard and the app.
 
-Open AIQ is for learning and communities, not a regulatory or life-safety
+Open AIQ is pre-1.0, so expect changes. It's for learning and communities, not a regulatory or life-safety
 instrument.

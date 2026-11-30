@@ -1,0 +1,164 @@
+---
+// One source and the parts that depend on it, in the Sand & Sage style: the
+// hub on top, dotted trails down to a card per group. Plain HTML and CSS, so
+// it reads in order without JavaScript and stays still under
+// prefers-reduced-motion.
+
+interface Group { title: string; badge?: string; items: string[] }
+interface Props { hub: string; tech?: string; groups: Group[]; label: string }
+
+const { hub, tech, groups, label } = Astro.props
+---
+
+<figure class="hub not-content" aria-label={label}>
+  <div class="hub-top">
+    <span class="hub-node">{hub}</span>
+    {tech && <span class="hub-tech">{tech}</span>}
+  </div>
+  <div class="hub-rail" aria-hidden="true" style={`--groups:${groups.length}`}></div>
+  <ul class="hub-groups" style={`--groups:${groups.length}`}>
+    {groups.map((g) => (
+      <li class="hub-group">
+        <p class="hub-title">
+          {g.title}
+          {g.badge && <span class="hub-badge">{g.badge}</span>}
+        </p>
+        <ul class="hub-items">
+          {g.items.map((i) => (
+            <li><code>{i}</code></li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</figure>
+
+<style>
+  .hub {
+    --h-sage: var(--oa-sage);
+    --h-sand: var(--oa-sand);
+    --h-wood: var(--oa-wood);
+    --h-ink: var(--oa-ink);
+    --h-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
+    --h-line: var(--sl-color-hairline);
+    --h-card: color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
+    margin: 1.25rem 0 2rem;
+    padding: clamp(0.75rem, 3vw, 1.25rem);
+    border: 1px solid var(--h-line);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--sl-color-accent) 10%, transparent), transparent 45%),
+      radial-gradient(circle at 96% 95%, color-mix(in srgb, var(--h-sage) 10%, transparent), transparent 40%),
+      var(--h-card);
+    box-shadow: var(--oa-shadow-rest);
+    container-type: inline-size;
+  }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { margin: 0; }
+
+  .hub-top { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+  .hub-node {
+    padding: 0.4rem 1rem;
+    border: 2px solid var(--h-wood);
+    border-radius: 999px;
+    background: var(--h-sand);
+    color: var(--h-ink);
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+  .hub-tech { font-size: 0.75rem; color: var(--sl-color-gray-3); }
+
+  /* A trail down from the hub, then across to every group */
+  .hub-rail {
+    position: relative;
+    height: 1.5rem;
+    margin: 0.3rem calc(50% / var(--groups)) 0;
+    border-bottom: 2.5px dotted var(--h-trail);
+  }
+  .hub-rail::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    border-left: 2.5px dotted var(--h-trail);
+  }
+  .hub-groups {
+    display: grid;
+    grid-template-columns: repeat(var(--groups), minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .hub-group {
+    position: relative;
+    margin-top: 1rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--h-line);
+    border-radius: 1rem;
+    background: var(--sl-color-bg);
+  }
+  .hub-group::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: calc(-1rem - 1px);
+    height: 1rem;
+    border-left: 2.5px dotted var(--h-trail);
+  }
+  .hub-group::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 3.5px);
+    top: -5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sl-color-accent);
+  }
+  .hub-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0.45rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--sl-color-white);
+  }
+  .hub-badge {
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+    background: color-mix(in srgb, var(--h-sage) 16%, transparent);
+  }
+  .hub-items { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .hub-items code {
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--h-line);
+    border-radius: 0.4rem;
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+
+  /* On a phone the groups stack, joined by one trail down the side */
+  @container (max-width: 48rem) {
+    .hub-rail { margin-inline: 0; height: 1rem; border-bottom: 0; }
+    .hub-top { align-items: flex-start; }
+    .hub-groups { grid-template-columns: 1fr; gap: 0; margin-left: 1rem; padding-left: 1rem; }
+    .hub-rail::before { left: 1rem; }
+    .hub-group { margin-top: 0.6rem; }
+    /* The spine: each group draws its own stretch, and the last stops at its connector */
+    .hub-title::before {
+      content: '';
+      position: absolute;
+      left: calc(-1rem - 2px);
+      top: calc(-0.6rem - 1px);
+      bottom: -1px;
+      border-left: 2.5px dotted var(--h-trail);
+    }
+    .hub-group:last-child .hub-title::before { bottom: 50%; }
+    .hub-group::before { left: calc(-1rem - 2px); top: 50%; height: 0; width: 1rem; border-left: 0; border-top: 2.5px dotted var(--h-trail); }
+    .hub-group::after { left: -5px; top: calc(50% - 4px); }
+  }
+</style>

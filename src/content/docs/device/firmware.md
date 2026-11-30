@@ -96,5 +96,5 @@ Maintainers run `make release` on a clean `main`. It checks the
 [version registry](../../releases/), runs `make verify`, builds both images for
 both OLED controllers, tags the version, and publishes a GitHub release.
 
-Stuck on a build or flash? Open an issue in
-[`open-aiq/device`](https://github.com/open-aiq/device) and we'll help.
+Stuck on a build or flash? Email me at
+[hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com) and I'll help.

@@ -12,8 +12,7 @@ const overall = pct(roadmap.progress)
 const current = roadmap.phases.find((phase) => phase.status === 'current')
 const RADIUS = 52
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
-const statusLabel = { complete: 'Done', current: "We're on it", planned: 'Coming up' } as const
-const updated = new Date(roadmap.updatedAt).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const statusLabel = { complete: 'Done', current: "I'm on it", planned: 'Coming up' } as const
 
 function groupStatus(group: { progress: number | null; done: number; total: number }) {
   if (group.progress === null) return ''
@@ -38,26 +37,46 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
       </svg>
       <div class="rm-ring-label">
         {overall === null ? <span class="rm-ring-number">—</span> : <span class="rm-ring-number rm-count" aria-hidden="true" />}
-        <span class="sr-only">{overall === null ? 'Progress unavailable' : `${overall}% complete`}</span>
-        <span class="rm-ring-caption">overall</span>
+        <span class="sr-only">{overall === null ? 'Progress unavailable' : `${overall}% complete across all phases`}</span>
+        <span class="rm-ring-caption">all phases</span>
       </div>
     </div>
     <div class="rm-hero-text">
-      <p class="rm-eyebrow">Our roadmap</p>
+      <p class="rm-eyebrow">The roadmap</p>
       <h2 id="roadmap-heading">
-        {current ? <>Right now: {current.title}</> : 'Every phase is done. Thank you for coming along.'}
+        {current ? <>Right now, I'm building {current.title.toLowerCase()}</> : 'Every phase is done. Thank you for coming along.'}
       </h2>
       <p class="rm-hero-meta">
         {overall === null
           ? "Live progress is taking a break. The board has the latest."
           : 'Follow along, or lend a hand.'}
       </p>
+      <ol class="rm-steps" aria-label="Phases">
+        {
+          roadmap.phases.map((phase) => {
+            const value = pct(phase.progress)
+            return (
+              <li class={`rm-step is-${phase.status}`}>
+                <a href={`#phase-${phase.id}`}>
+                  <span class="rm-step-node" aria-hidden="true">
+                    {phase.status === 'complete' ? <svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" /></svg> : phase.id}
+                  </span>
+                  <span class="rm-step-title">{phase.title}</span>
+                  <span class="rm-step-status">
+                    {statusLabel[phase.status]}
+                    {phase.status === 'current' && value !== null && <> · {value}%</>}
+                  </span>
+                </a>
+              </li>
+            )
+          })
+        }
+      </ol>
       <div class="rm-actions">
         <a class="rm-button" href={roadmap.board}>
-          See what we're working on
+          See what I'm working on
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
         </a>
-        <span class="rm-updated">Updated {updated}</span>
       </div>
     </div>
   </div>
@@ -69,10 +88,9 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
         const value = pct(phase.progress)
         const last = index === roadmap.phases.length - 1
         return (
-          <li class={`rm-stop is-${phase.status}${index % 2 ? ' is-flipped' : ''}${last ? ' is-last' : ''}`} style={`--i:${index}`}>
+          <li id={`phase-${phase.id}`} class={`rm-stop is-${phase.status}${index % 2 ? ' is-flipped' : ''}${last ? ' is-last' : ''}`} style={`--i:${index}`}>
             <div class="rm-scene">
               <RoadmapPersona persona={phase.persona} />
-              <span class="rm-who">{phase.who}</span>
             </div>
             <div class="rm-path" aria-hidden="true">
               <div class="rm-node">
@@ -201,7 +219,7 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
       var(--rm-card);
     animation: rm-rise 1.1s var(--rm-ease) backwards;
   }
-  .rm-hero-text { min-width: 0; }
+  .rm-hero-text { flex: 1; min-width: 0; }
   .rm-eyebrow,
   .rm-kicker {
     margin: 0;
@@ -223,6 +241,7 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.75rem 1rem;
     margin-top: 1.1rem;
   }
@@ -257,7 +276,68 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
   .rm-follow:hover svg { transform: translateX(3px); }
   .rm-button:focus-visible,
   .rm-follow:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
-  .rm-updated { font-size: 0.8125rem; color: var(--rm-muted); }
+
+  /* Phase steps: sage when done, camel for now, muted for later, joined by dotted trails. */
+  .rm-steps {
+    display: flex;
+    list-style: none;
+    margin: 1.1rem 0 0;
+    padding: 0;
+  }
+  .rm-step {
+    --rm-step: var(--rm-muted);
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+    margin: 0;
+  }
+  .rm-step.is-complete { --rm-step: var(--rm-done); }
+  .rm-step.is-current { --rm-step: var(--sl-color-accent); }
+  .rm-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 0.75rem;
+    left: 2.1rem;
+    right: 0.6rem;
+    height: 3px;
+    margin-top: -1.5px;
+    background: radial-gradient(circle, var(--rm-trail) 1.25px, transparent 1.6px) left center / 8px 3px repeat-x;
+    --rm-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
+  }
+  .rm-step.is-complete::after { --rm-trail: var(--rm-done); }
+  .rm-step a {
+    display: grid;
+    justify-items: start;
+    gap: 0.1rem;
+    padding-right: 0.5rem;
+    text-decoration: none;
+    border-radius: 0.5rem;
+  }
+  .rm-step a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
+  .rm-step-node {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-bottom: 0.35rem;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--rm-muted);
+    background: var(--sl-color-bg);
+    border: 2px solid var(--rm-line);
+  }
+  .rm-step-node svg { width: 0.8rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .rm-step.is-complete .rm-step-node,
+  .rm-step.is-current .rm-step-node { color: #fff; background: var(--rm-step); border-color: var(--rm-step); }
+  :global(:root[data-theme='dark']) .rm-step.is-complete .rm-step-node { color: #1f2617; }
+  :global(:root[data-theme='dark']) .rm-step.is-current .rm-step-node { color: #2a1d10; }
+  .rm-step.is-current .rm-step-node { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 14%, transparent); }
+  .rm-step-title { font-size: 0.9rem; font-weight: 600; color: var(--sl-color-white); }
+  .rm-step.is-planned .rm-step-title { color: var(--sl-color-gray-2); }
+  .rm-step-status { font-size: 0.8125rem; color: var(--rm-step); font-variant-numeric: tabular-nums; }
+  .rm-step.is-current .rm-step-status { color: var(--sl-color-text-accent); }
+  .rm-step a:hover .rm-step-title { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
 
   /* Ring */
   .rm-ring { position: relative; flex: none; width: clamp(7.5rem, 22vw, 9.5rem); aspect-ratio: 1; }
@@ -321,12 +401,12 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     column-gap: 1rem;
     margin: 0;
     padding-bottom: 2.5rem;
+    scroll-margin-top: calc(var(--sl-nav-height, 4rem) + 1.5rem);
     animation: rm-rise 1.1s calc(0.2s + var(--i) * 0.15s) var(--rm-ease) backwards;
   }
   .rm-stop.is-last { padding-bottom: 0; }
   .rm-scene { grid-area: scene; display: grid; justify-items: center; gap: 0.4rem; padding: 0.25rem 0 1rem; }
   .rm-scene :global(.persona) { max-width: 15rem; }
-  .rm-who { font-size: 0.8125rem; font-weight: 600; color: var(--sl-color-gray-2); }
   .rm-path {
     grid-area: path;
     position: relative;

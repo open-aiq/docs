@@ -1,12 +1,14 @@
 ---
 // The system at a glance in the Sand & Sage style. The mobile app and the
-// monitor sit side by side, paired over Bluetooth; they and the web dashboard
-// all talk to the cloud backend, which keeps everything in the database.
+// monitor sit on the bottom row, paired over Bluetooth, and send data up to
+// the cloud backend, which keeps everything in the database beside it. The
+// web dashboard reads from the backend on the left.
 //
-// Every part and trail is a button. Hovering, tapping or focusing one shows
-// its card below the scene. Without JavaScript, all cards are listed, so the
-// details stay readable, searchable and in reading order. Motion is slow and
-// gentle, and stops under prefers-reduced-motion.
+// Every part and trail is a button. Hovering, focusing or tapping one lifts it
+// a little and opens its card right beside it; the card stays put, so the
+// pointer can cross the small gap to reach its links. A click or Enter keeps
+// it open. Without JavaScript, the cards are listed compactly under the
+// caption. Motion is slow and gentle, and stops under prefers-reduced-motion.
 
 interface Card {
   id: string
@@ -23,7 +25,7 @@ const cards: Card[] = [
     id: 'overview',
     title: 'How it fits together',
     body: 'Your monitor, phone and dashboard all talk to one backend, which keeps everything safe in a database.',
-    hint: 'Tap any part or path to see what it does.',
+    hint: 'Point at or tap any part or path to see what it does.',
   },
   {
     id: 'device',
@@ -92,26 +94,33 @@ const cards: Card[] = [
     id: 'web-cloud',
     title: 'Dashboard → backend',
     tech: 'Clerk',
-    body: "The dashboard sends a Clerk session token, and the backend checks it came from one of our allowed sites.",
+    body: "The dashboard sends a Clerk session token, and the backend checks it came from one of my allowed sites.",
     chips: ['CLERK_AUTHORIZED_PARTIES'],
     links: [{ href: '/concepts/data-security/', label: 'Data and security' }],
   },
 ]
 const byId = Object.fromEntries(cards.map((c) => [c.id, c]))
 
+const overview = byId.overview
+const details = cards.filter((c) => c.id !== 'overview')
+
+// Data rises: the phone and monitor sit on the ground row, the backend and
+// database up top, and the dashboard reads from the backend on the left.
 const nodes = {
-  phone: { x: 120, y: 170 },
-  device: { x: 290, y: 170 },
-  web: { x: 205, y: 345 },
-  cloud: { x: 530, y: 255 },
-  db: { x: 715, y: 255 },
+  web: { x: 165, y: 225 },
+  cloud: { x: 455, y: 112 },
+  db: { x: 640, y: 116 },
+  phone: { x: 365, y: 332 },
+  device: { x: 555, y: 332 },
 }
 
+// Each trail starts where its data comes from, so the accent dot drifts up
+// from the phone and monitor, and out from the backend to the dashboard.
 const flows: { id: string; d: string; speed: number; both?: boolean }[] = [
-  { id: 'phone-cloud', d: 'M118,92 C170,30 400,40 488,186', speed: 5, both: true },
-  { id: 'device-cloud', d: 'M340,150 C400,150 440,190 478,214', speed: 3.6 },
-  { id: 'web-cloud', d: 'M262,322 C340,322 410,300 476,276', speed: 4, both: true },
-  { id: 'db', d: 'M592,236 C630,226 655,226 678,232', speed: 3, both: true },
+  { id: 'device-cloud', d: 'M545,270 C545,215 515,180 492,152', speed: 3.6 },
+  { id: 'phone-cloud', d: 'M368,248 C368,205 395,175 420,152', speed: 4.4, both: true },
+  { id: 'web-cloud', d: 'M384,100 C320,96 255,118 232,160', speed: 4, both: true },
+  { id: 'db', d: 'M536,96 C560,86 582,86 598,92', speed: 3, both: true },
 ]
 
 const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } => ({
@@ -121,12 +130,13 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
   tabindex: 0,
   'aria-label': byId[id].title,
   'aria-controls': `arch-card-${id}`,
-  'aria-pressed': 'false',
+  'aria-describedby': `arch-card-${id}`,
+  'aria-expanded': 'false',
 })
 ---
 
 <figure class="arch not-content" data-arch>
-  <svg viewBox="40 24 760 400" role="group" aria-label="System architecture: tap a part or a path for details">
+  <svg viewBox="96 28 616 360" role="group" aria-label="System architecture: tap a part or a path for details">
     <!-- Trails -->
     {
       flows.map((f) => (
@@ -140,108 +150,125 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
     }
 
     <!-- Bluetooth between phone and monitor -->
-    <g {...hit('ble')}>
-      <path class="a-target" d="M168,132 C200,116 210,116 238,132" />
-      <rect class="a-target-box" x="150" y="90" width="108" height="50" rx="20" />
-      <path class="a-trail is-ble" d="M168,132 C200,116 210,116 238,132" />
-      <path class="a-wave" d="M160,104 a14,14 0 0 1 0,22" />
-      <path class="a-wave is-late" d="M168,96 a24,24 0 0 1 0,38" />
-      <path class="a-wave" d="M248,104 a14,14 0 0 0 0,22" />
-      <path class="a-wave is-late" d="M240,96 a24,24 0 0 0 0,38" />
+    <g {...hit('ble')} transform="translate(257,162)">
+      <g class="a-zoom">
+        <path class="a-target" d="M168,132 C200,116 210,116 238,132" />
+        <rect class="a-target-box" x="158" y="90" width="92" height="50" rx="20" />
+        <path class="a-trail is-ble" d="M168,132 C200,116 210,116 238,132" />
+        <path class="a-wave" d="M160,104 a14,14 0 0 1 0,22" />
+        <path class="a-wave is-late" d="M168,96 a24,24 0 0 1 0,38" />
+        <path class="a-wave" d="M248,104 a14,14 0 0 0 0,22" />
+        <path class="a-wave is-late" d="M240,96 a24,24 0 0 0 0,38" />
+      </g>
     </g>
 
     <!-- Mobile app -->
     <g {...hit('phone')} transform={`translate(${nodes.phone.x},${nodes.phone.y})`}>
-      <ellipse class="a-ground" cy="34" rx="52" ry="9" />
-      <g class="a-float">
-        <rect class="a-body" x="-26" y="-74" width="52" height="96" rx="12" />
-        <rect class="a-screen-dark" x="-20" y="-66" width="40" height="76" rx="7" />
-        <circle class="a-track" cx="0" cy="-38" r="12" />
-        <circle class="a-ring" cx="0" cy="-38" r="12" transform="rotate(-90 0 -38)" />
-        <rect class="a-bar is-accent" x="-12" y="-16" width="24" height="4" rx="2" />
-        <rect class="a-bar" x="-12" y="-7" width="15" height="4" rx="2" />
-        <rect class="a-home" x="-7" y="14" width="14" height="3" rx="1.5" />
+      <g class="a-zoom">
+        <ellipse class="a-ground" cy="34" rx="52" ry="9" />
+        <g class="a-float">
+          <rect class="a-body" x="-26" y="-74" width="52" height="96" rx="12" />
+          <rect class="a-screen-dark" x="-20" y="-66" width="40" height="76" rx="7" />
+          <circle class="a-track" cx="0" cy="-38" r="12" />
+          <circle class="a-ring" cx="0" cy="-38" r="12" transform="rotate(-90 0 -38)" />
+          <rect class="a-bar is-accent" x="-12" y="-16" width="24" height="4" rx="2" />
+          <rect class="a-bar" x="-12" y="-7" width="15" height="4" rx="2" />
+          <rect class="a-home" x="-7" y="14" width="14" height="3" rx="1.5" />
+        </g>
       </g>
     </g>
 
     <!-- Air monitor, the friendly face from the roadmap -->
     <g {...hit('device')} transform={`translate(${nodes.device.x},${nodes.device.y})`}>
-      <ellipse class="a-ground" cy="34" rx="56" ry="9" />
-      <g class="a-float is-offset">
-        <path class="a-antenna" d="M30,-46 v-18" />
-        <circle class="a-led" cx="30" cy="-67" r="4" />
-        <rect class="a-body" x="-48" y="-48" width="96" height="70" rx="18" />
-        <rect class="a-screen" x="-34" y="-36" width="50" height="34" rx="8" />
-        <circle class="a-eye" cx="-18" cy="-23" r="3" />
-        <circle class="a-eye" cx="0" cy="-23" r="3" />
-        <path class="a-smile" d="M-17,-13 q8,7 16,0" />
-        <circle class="a-knob" cx="32" cy="-28" r="5" />
-        <circle class="a-knob" cx="32" cy="-11" r="5" />
-        <path class="a-vent" d="M-30,10 h44" />
+      <g class="a-zoom">
+        <ellipse class="a-ground" cy="34" rx="56" ry="9" />
+        <g class="a-float is-offset">
+          <path class="a-antenna" d="M30,-46 v-18" />
+          <circle class="a-led" cx="30" cy="-67" r="4" />
+          <rect class="a-body" x="-48" y="-48" width="96" height="70" rx="18" />
+          <rect class="a-screen" x="-34" y="-36" width="50" height="34" rx="8" />
+          <circle class="a-eye" cx="-18" cy="-23" r="3" />
+          <circle class="a-eye" cx="0" cy="-23" r="3" />
+          <path class="a-smile" d="M-17,-13 q8,7 16,0" />
+          <circle class="a-knob" cx="32" cy="-28" r="5" />
+          <circle class="a-knob" cx="32" cy="-11" r="5" />
+          <path class="a-vent" d="M-30,10 h44" />
+        </g>
       </g>
     </g>
 
     <!-- Web dashboard -->
     <g {...hit('web')} transform={`translate(${nodes.web.x},${nodes.web.y})`}>
-      <ellipse class="a-ground" cy="34" rx="60" ry="9" />
-      <g class="a-float is-late">
-        <path class="a-stand" d="M0,8 v14 M-18,24 h36" />
-        <rect class="a-body" x="-56" y="-64" width="112" height="72" rx="10" />
-        <rect class="a-screen-dark" x="-48" y="-56" width="96" height="56" rx="6" />
-        <path class="a-track-path" d="M-38,-14 a15,15 0 0 1 30,0" />
-        <path class="a-gauge" d="M-38,-14 a15,15 0 0 1 22,-13" />
-        <path class="a-needle" d="M-23,-14 l7,-9" />
-        <path class="a-line" d="M2,-14 l10,-10 l9,5 l12,-16" />
-        <circle class="a-dot" cx="33" cy="-35" r="3" />
+      <g class="a-zoom">
+        <ellipse class="a-ground" cy="34" rx="60" ry="9" />
+        <g class="a-float is-late">
+          <path class="a-stand" d="M0,8 v14 M-18,24 h36" />
+          <rect class="a-body" x="-56" y="-64" width="112" height="72" rx="10" />
+          <rect class="a-screen-dark" x="-48" y="-56" width="96" height="56" rx="6" />
+          <path class="a-track-path" d="M-38,-14 a15,15 0 0 1 30,0" />
+          <path class="a-gauge" d="M-38,-14 a15,15 0 0 1 22,-13" />
+          <path class="a-needle" d="M-23,-14 l7,-9" />
+          <path class="a-line" d="M2,-14 l10,-10 l9,5 l12,-16" />
+          <circle class="a-dot" cx="33" cy="-35" r="3" />
+        </g>
       </g>
     </g>
 
     <!-- Cloud backend -->
     <g {...hit('cloud')} transform={`translate(${nodes.cloud.x},${nodes.cloud.y})`}>
-      <ellipse class="a-ground" cy="34" rx="70" ry="10" />
-      <g class="a-float is-offset">
-        <path
-          class="a-body"
-          d="M-48,16 a26,26 0 0 1 -4,-51 a34,34 0 0 1 64,-14 a28,28 0 0 1 42,30 a20,20 0 0 1 -6,35 z"
-        />
-        <rect class="a-slot" x="-30" y="-30" width="60" height="14" rx="4" />
-        <rect class="a-slot" x="-30" y="-10" width="60" height="14" rx="4" />
-        <circle class="a-led" cx="20" cy="-23" r="3" />
-        <circle class="a-led is-late" cx="20" cy="-3" r="3" />
-        <path class="a-slot-line" d="M-22,-23 h22 M-22,-3 h14" />
+      <g class="a-zoom">
+        <ellipse class="a-ground" cy="34" rx="70" ry="10" />
+        <g class="a-float is-offset">
+          <path
+            class="a-body"
+            d="M-48,16 a26,26 0 0 1 -4,-51 a34,34 0 0 1 64,-14 a28,28 0 0 1 42,30 a20,20 0 0 1 -6,35 z"
+          />
+          <rect class="a-slot" x="-30" y="-30" width="60" height="14" rx="4" />
+          <rect class="a-slot" x="-30" y="-10" width="60" height="14" rx="4" />
+          <circle class="a-led" cx="20" cy="-23" r="3" />
+          <circle class="a-led is-late" cx="20" cy="-3" r="3" />
+          <path class="a-slot-line" d="M-22,-23 h22 M-22,-3 h14" />
+        </g>
       </g>
     </g>
 
     <!-- Database -->
     <g {...hit('db')} transform={`translate(${nodes.db.x},${nodes.db.y})`}>
-      <ellipse class="a-ground" cy="34" rx="48" ry="9" />
-      <g class="a-float">
-        {[0, 1, 2].map((i) => {
-          const y = 14 - i * 24
-          return (
-            <g>
-              <path class="a-disc" d={`M-34,${y - 16} v16 a34,10 0 0 0 68,0 v-16`} />
-              <ellipse class="a-disc-top" cy={y - 16} rx="34" ry="10" />
-            </g>
-          )
-        })}
-        <circle class="a-led" cx="22" cy="6" r="2.6" />
+      <g class="a-zoom">
+        <ellipse class="a-ground" cy="34" rx="48" ry="9" />
+        <g class="a-float">
+          {[0, 1, 2].map((i) => {
+            const y = 14 - i * 24
+            return (
+              <g>
+                <path class="a-disc" d={`M-34,${y - 16} v16 a34,10 0 0 0 68,0 v-16`} />
+                <ellipse class="a-disc-top" cy={y - 16} rx="34" ry="10" />
+              </g>
+            )
+          })}
+          <circle class="a-led" cx="22" cy="6" r="2.6" />
+        </g>
       </g>
     </g>
   </svg>
 
-  <div class="a-panel" aria-live="polite">
+  <figcaption class="a-caption">
+    <h3>{overview.title}</h3>
+    <p>
+      {overview.body}
+      <span class="a-hint"> {overview.hint}</span>
+    </p>
+  </figcaption>
+
+  <div class="a-panel">
     {
-      cards.map((card) => (
-        <section class={`a-card${card.id === 'overview' ? ' is-active is-overview' : ''}`} id={`arch-card-${card.id}`} data-id={card.id}>
+      details.map((card) => (
+        <section class="a-card" id={`arch-card-${card.id}`} data-id={card.id}>
           <header>
             <h3>{card.title}</h3>
             {card.tech && <span class="a-tech">{card.tech}</span>}
           </header>
-          <p>
-            {card.body}
-            {card.hint && <span class="a-hint"> {card.hint}</span>}
-          </p>
+          <p>{card.body}</p>
           {card.chips && (
             <ul class="a-chips">
               {card.chips.map((chip) => (
@@ -267,51 +294,190 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
       ))
     }
   </div>
-  <button class="a-toggle" type="button" aria-expanded="false" hidden>Show all details</button>
 </figure>
 
 <script>
+  // The card sits a small, easy-to-cross gap from its part, and stays inside
+  // the figure and the window by these margins.
+  const GAP = 8
+  const EDGE = 8
+  // After the pointer leaves a part, wait this long before closing its card,
+  // so the pointer can travel to the card (or briefly cross another part).
+  const LINGER = 320
+  const SWITCH = 180
+
   for (const fig of document.querySelectorAll<HTMLElement>('[data-arch]')) {
     const hits = [...fig.querySelectorAll<SVGGElement>('.a-hit')]
-    const cards = [...fig.querySelectorAll<HTMLElement>('.a-card')]
-    const toggle = fig.querySelector<HTMLButtonElement>('.a-toggle')!
-    let pinned = 'overview'
+    const panel = fig.querySelector<HTMLElement>('.a-panel')!
+    const cards = [...panel.querySelectorAll<HTMLElement>('.a-card')]
 
-    const show = (id: string) => {
-      fig.classList.toggle('has-active', id !== 'overview')
-      for (const h of hits) {
-        const on = h.dataset.id === id
-        h.classList.toggle('is-active', on)
-        h.setAttribute('aria-pressed', String(on && pinned === id))
+    let owner: SVGGElement | null = null // the part whose card is showing
+    let pinned: SVGGElement | null = null // the part whose card stays open
+    let pointerType = 'mouse'
+    let timer = 0
+
+    const cardOf = (h: SVGGElement) => cards.find((c) => c.dataset.id === h.dataset.id)
+    const focusables = () => [...panel.querySelectorAll<HTMLElement>('.a-card.is-active a')]
+
+    // The part's resting box in viewport pixels, grown to its hover size, so
+    // the card doesn't shift while the part zooms or floats.
+    const boxOf = (h: SVGGElement) => {
+      const zoom = h.querySelector<SVGGraphicsElement>('.a-zoom')
+      const el = zoom ?? h
+      const m = (zoom ? h : el).getScreenCTM()
+      if (!m) return h.getBoundingClientRect()
+      const b = el.getBBox()
+      const k = zoom ? 1.1 : 1
+      const cx = b.x + b.width / 2
+      const cy = b.y + b.height / 2
+      const p = new DOMPoint(cx - (b.width * k) / 2, cy - (b.height * k) / 2).matrixTransform(m)
+      const q = new DOMPoint(cx + (b.width * k) / 2, cy + (b.height * k) / 2).matrixTransform(m)
+      return new DOMRect(p.x, p.y, q.x - p.x, q.y - p.y)
+    }
+
+    // Anchor the card beside its part: to the right, else the left, else
+    // below, else above, always kept inside the figure and the window.
+    const anchor = (h: SVGGElement) => {
+      const r = boxOf(h)
+      const fr = fig.getBoundingClientRect()
+      const w = panel.offsetWidth
+      const ht = panel.offsetHeight
+      const minX = Math.max(fr.left, 0) + EDGE
+      const maxX = Math.min(fr.right, innerWidth) - EDGE
+      const minY = EDGE
+      const maxY = innerHeight - EDGE
+      const clampX = (x: number) => Math.max(minX, Math.min(x, maxX - w))
+      const clampY = (y: number) => Math.max(Math.max(fr.top + EDGE, minY), Math.min(y, maxY - ht))
+      const midY = clampY(r.top + r.height / 2 - ht / 2)
+      const midX = clampX(r.left + r.width / 2 - w / 2)
+      let left: number
+      let top: number
+      if (r.right + GAP + w <= maxX) [left, top] = [r.right + GAP, midY]
+      else if (r.left - GAP - w >= minX) [left, top] = [r.left - GAP - w, midY]
+      else if (r.bottom + GAP + ht <= maxY) [left, top] = [midX, r.bottom + GAP]
+      else if (r.top - GAP - ht >= minY) [left, top] = [midX, r.top - GAP - ht]
+      else [left, top] = [midX, r.bottom + GAP]
+      panel.style.left = `${left - fr.left}px`
+      panel.style.top = `${top - fr.top}px`
+    }
+
+    const show = (h: SVGGElement | null) => {
+      clearTimeout(timer)
+      owner = h
+      fig.classList.toggle('has-active', !!h)
+      for (const x of hits) {
+        x.classList.toggle('is-active', !!h && x.dataset.id === h.dataset.id)
+        x.setAttribute('aria-expanded', String(x === h))
       }
-      for (const c of cards) c.classList.toggle('is-active', c.dataset.id === id)
+      const card = h && cardOf(h)
+      for (const c of cards) c.classList.toggle('is-active', c === card)
+      panel.classList.toggle('is-open', !!card)
+      if (h) anchor(h)
+    }
+
+    const settle = () => show(pinned)
+    const later = (fn: () => void, ms: number) => {
+      clearTimeout(timer)
+      timer = window.setTimeout(fn, ms)
+    }
+    const pin = (h: SVGGElement | null) => {
+      pinned = h
+      fig.classList.toggle('is-pinned', !!h)
     }
 
     for (const h of hits) {
-      const id = h.dataset.id!
-      h.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(id))
-      h.addEventListener('focus', () => show(id))
-      h.addEventListener('blur', () => show(pinned))
+      h.addEventListener('pointerdown', (e) => (pointerType = e.pointerType))
+      h.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return
+        if (owner === h) clearTimeout(timer)
+        // Crossing another part on the way to a card shouldn't swap it, so
+        // only switch once the pointer rests here for a moment.
+        else if (owner) later(() => show(h), SWITCH)
+        else show(h)
+      })
+      h.addEventListener('pointerleave', (e) => {
+        // Also drops a switch that hadn't happened yet.
+        if (e.pointerType === 'mouse' && owner) later(settle, LINGER)
+      })
+      h.addEventListener('focus', () => {
+        if (h.matches(':focus-visible')) show(h)
+      })
+      h.addEventListener('blur', (e) => {
+        const to = e.relatedTarget as Node | null
+        if (to && panel.contains(to)) return
+        if (owner === h && !h.matches(':hover')) settle()
+      })
       h.addEventListener('click', () => {
-        pinned = pinned === id ? 'overview' : id
-        show(pinned)
+        if (pinned === h) {
+          pin(null)
+          if (pointerType !== 'mouse') show(null)
+          return
+        }
+        pin(h)
+        show(h)
       })
       h.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
+          pointerType = 'keyboard'
           h.dispatchEvent(new MouseEvent('click'))
+        } else if (e.key === 'Escape') {
+          pin(null)
+          show(null)
+        } else if (e.key === 'Tab' && !e.shiftKey && owner === h) {
+          // Step from a part into its card's links before moving on.
+          const first = focusables()[0]
+          if (first) {
+            e.preventDefault()
+            first.focus()
+          }
         }
       })
     }
-    fig.querySelector('svg')!.addEventListener('pointerleave', () => show(pinned))
 
-    toggle.hidden = false
-    toggle.addEventListener('click', () => {
-      const all = !fig.classList.contains('is-all')
-      fig.classList.toggle('is-all', all)
-      toggle.setAttribute('aria-expanded', String(all))
-      toggle.textContent = all ? 'Show less' : 'Show all details'
+    panel.addEventListener('pointerenter', () => clearTimeout(timer))
+    panel.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && !panel.contains(document.activeElement)) later(settle, LINGER)
     })
+    panel.addEventListener('keydown', (e) => {
+      if (!owner) return
+      const links = focusables()
+      const back = owner
+      if (e.key === 'Escape') {
+        pin(null)
+        show(null)
+        back.focus()
+      } else if (e.key === 'Tab' && e.shiftKey && document.activeElement === links[0]) {
+        e.preventDefault()
+        back.focus()
+      } else if (e.key === 'Tab' && !e.shiftKey && document.activeElement === links.at(-1)) {
+        const next = hits[hits.indexOf(back) + 1]
+        if (next) {
+          e.preventDefault()
+          next.focus()
+        }
+      }
+    })
+    panel.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget as Node | null
+      if (to && (panel.contains(to) || hits.includes(to as SVGGElement))) return
+      settle()
+    })
+
+    // A tap or click anywhere else closes a card that was kept open.
+    document.addEventListener('pointerdown', (e) => {
+      if (pinned && !fig.contains(e.target as Node)) {
+        pin(null)
+        show(null)
+      }
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && pinned && !fig.contains(document.activeElement)) {
+        pin(null)
+        show(null)
+      }
+    })
+    addEventListener('resize', () => owner && anchor(owner))
 
     fig.classList.add('is-ready')
   }
@@ -332,6 +498,7 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
     --a-line: var(--sl-color-hairline);
     --a-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
     --a-shadow: 0 1px 2px rgb(59 39 22 / 0.05), 0 10px 28px -14px rgb(59 39 22 / 0.24);
+    position: relative;
     margin: 1.5rem 0 2.5rem;
     padding: clamp(0.75rem, 3vw, 1.5rem);
     border: 1px solid var(--a-line);
@@ -408,27 +575,78 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
   }
   .arch.has-active .a-hit:not(.is-active) { opacity: 0.4; }
   .a-hit.is-active .a-ground { fill: color-mix(in srgb, var(--sl-color-accent) 24%, transparent); }
-  .a-hit.is-active .a-trail { stroke: var(--a-accent); }
+  .a-hit.is-active .a-trail { stroke: var(--a-accent); stroke-width: 3.5; }
+
+  /* The part in focus grows a little around its own centre and lifts off
+     its ground, which stays put. */
+  .a-zoom,
+  .a-float {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .a-zoom { transition: scale 0.5s var(--a-ease); }
+  .a-zoom > .a-float { transition: translate 0.5s var(--a-ease); }
+  .a-hit.is-active .a-zoom,
+  .a-hit:hover .a-zoom { scale: 1.1; }
+  .a-hit.is-active .a-zoom > .a-float,
+  .a-hit:hover .a-zoom > .a-float { translate: 0 -4px; }
   .a-hit:focus-visible .a-ground,
   .a-hit:focus-visible .a-target-box { stroke: var(--a-accent); stroke-width: 2; stroke-dasharray: 3 4; }
   .a-hit:focus-visible .a-target { stroke: color-mix(in srgb, var(--sl-color-accent) 14%, transparent); }
 
-  /* Cards: all listed without JavaScript, one at a time with it. */
+  /* The overview sits under the scene as a quiet caption. */
+  .a-caption {
+    max-width: 36rem;
+    margin: 0.5rem auto 0;
+    text-align: center;
+  }
+  .a-caption h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--sl-color-white);
+  }
+  .a-caption p {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  /* Cards: without JavaScript they're listed compactly under the caption.
+     With it, one opens beside its part and stays put. */
   .a-panel {
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.5rem;
     margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
   }
-  .arch.is-ready:not(.is-all) .a-card:not(.is-active) { display: none; }
-  .arch.is-ready:not(.is-all) .a-panel { min-height: 9.5rem; }
-  .arch.is-all .a-card.is-overview { display: none; }
+  .a-panel .a-card { padding: 0.65rem 0.85rem; }
+  .arch.is-ready .a-panel {
+    position: absolute;
+    z-index: 10;
+    left: 0;
+    top: 0;
+    display: none;
+    width: min(18rem, calc(100% - 1rem));
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .arch.is-ready .a-panel.is-open { display: block; }
+  .arch.is-ready .a-card:not(.is-active) { display: none; }
+  .arch.is-ready .a-card {
+    padding: 0.85rem 1rem;
+    border-color: color-mix(in srgb, var(--sl-color-accent) 30%, var(--a-line));
+    box-shadow: var(--oa-shadow-lift, var(--a-shadow));
+  }
   .a-card {
     padding: 1rem 1.15rem;
     border: 1px solid var(--a-line);
     border-radius: 1rem;
     background: var(--sl-color-bg);
     box-shadow: 0 1px 2px rgb(59 39 22 / 0.04);
-    animation: a-rise 0.5s var(--a-ease);
+    animation: a-rise 0.4s var(--a-ease);
   }
   .a-card header {
     display: flex;
@@ -465,6 +683,9 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
     list-style: none;
   }
   .a-chips code {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 0.1rem 0.45rem;
     border: 1px solid var(--a-line);
     border-radius: 0.4rem;
@@ -498,22 +719,6 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
   }
   .a-links a:hover svg { transform: translateX(3px); }
 
-  .a-toggle {
-    display: block;
-    margin: 0.75rem auto 0;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--a-line);
-    border-radius: 999px;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--sl-color-text-accent);
-    background: transparent;
-    cursor: pointer;
-  }
-  .a-toggle[hidden] { display: none; }
-  .a-toggle:hover { background: color-mix(in srgb, var(--sl-color-accent) 8%, transparent); }
-  .a-toggle:focus-visible,
   .a-links a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
 
   /* Slow, gentle motion, as on the roadmap. */
@@ -532,5 +737,7 @@ const hit = (id: string): astroHTML.JSX.SVGAttributes & { 'data-id': string } =>
 
   @media (prefers-reduced-motion: reduce) {
     .arch * { animation: none !important; transition: none !important; }
+    .a-hit .a-zoom,
+    .a-hit .a-zoom > .a-float { scale: none !important; translate: none !important; }
   }
 </style>

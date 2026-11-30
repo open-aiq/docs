@@ -1,0 +1,212 @@
+---
+// A contract as a conversation, in the Sand & Sage style. Each lane is one
+// part of the system, and each step is a dotted trail from the sender to the
+// receiver, ending in a dot. A step with no `to` is a note on its own lane.
+// Separate commands in a label with two spaces; each gets its own chip.
+// It's plain HTML and CSS, so it reads in order without JavaScript and with a
+// screen reader, and the trails stop moving under prefers-reduced-motion.
+
+interface Lane { id: string; label: string; tech?: string }
+interface Step { from: string; to?: string; label: string; note?: string }
+interface Props { lanes: Lane[]; steps: Step[]; label: string }
+
+const { lanes, steps, label } = Astro.props
+const n = lanes.length
+const index = (id: string) => lanes.findIndex((l) => l.id === id)
+const name = (id: string) => lanes[index(id)]?.label ?? id
+const at = (i: number) => `${((i + 0.5) / n) * 100}%`
+
+const rows = steps.map((s) => {
+  const a = index(s.from)
+  const b = s.to ? index(s.to) : a
+  const lo = Math.min(a, b)
+  const hi = Math.max(a, b)
+  return {
+    ...s,
+    parts: s.label.split(/\s{2,}/),
+    self: a === b,
+    back: b < a,
+    left: at(lo),
+    width: `${((hi - lo) / n) * 100}%`,
+    centre: s.to ? at((lo + hi) / 2) : at(a),
+  }
+})
+---
+
+<figure class="seq not-content" aria-label={label}>
+  <ol class="seq-lanes" aria-hidden="true" style={`--lanes:${n}`}>
+    {lanes.map((l) => (
+      <li>
+        <span class="seq-node">{l.label}</span>
+        {l.tech && <span class="seq-tech">{l.tech}</span>}
+      </li>
+    ))}
+  </ol>
+  <div class="seq-body">
+    {lanes.map((_, i) => <span class="seq-life" style={`left:${at(i)}`} aria-hidden="true" />)}
+    <ol class="seq-steps">
+      {rows.map((r) => (
+        <li class:list={['seq-step', { 'is-self': r.self, 'is-back': r.back }]} style={`--at:${r.centre}`}>
+          <span class="sr-only">
+            {r.self ? `${name(r.from)}: ` : `${name(r.from)} to ${name(r.to!)}: `}
+          </span>
+          {r.self ? (
+            <span class="seq-note">{r.label}</span>
+          ) : (
+            <>
+              <span class="seq-label">
+                {r.parts.map((p) => (
+                  <code>{p}</code>
+                ))}
+                {r.note && <span class="seq-sub">{r.note}</span>}
+              </span>
+              <span class="seq-trail" style={`left:${r.left};width:${r.width}`} aria-hidden="true">
+                <span class="seq-pulse" />
+              </span>
+            </>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>
+</figure>
+
+<style>
+  .seq {
+    --s-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
+    --s-line: var(--sl-color-hairline);
+    --s-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    margin: 1.25rem 0 2rem;
+    padding: clamp(0.75rem, 3vw, 1.25rem);
+    border: 1px solid var(--s-line);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(circle at 6% 10%, color-mix(in srgb, var(--sl-color-accent) 10%, transparent), transparent 40%),
+      radial-gradient(circle at 96% 95%, color-mix(in srgb, var(--oa-sage) 10%, transparent), transparent 40%),
+      color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
+    box-shadow: var(--oa-shadow-rest);
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  ol { list-style: none; margin: 0; padding: 0; }
+
+  .seq-lanes {
+    display: grid;
+    grid-template-columns: repeat(var(--lanes), 1fr);
+    text-align: center;
+    margin-bottom: 0.4rem;
+  }
+  .seq-lanes li { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; margin: 0; }
+  .seq-node {
+    padding: 0.35rem 0.85rem;
+    border: 2px solid var(--oa-wood);
+    border-radius: 999px;
+    background: var(--oa-sand);
+    color: var(--oa-ink);
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+  .seq-tech { font-size: 0.75rem; color: var(--sl-color-gray-3); }
+
+  .seq-body { position: relative; }
+  .seq-steps { position: relative; padding: 0.4rem 0 0.2rem; }
+  .seq-life {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 2.5px dotted color-mix(in srgb, var(--oa-wood) 45%, transparent);
+    transform: translateX(-1px);
+  }
+
+  /* Each row flows: the label, then room for its trail underneath */
+  .seq-step { position: relative; margin: 0; padding: 0.35rem 0 1.5rem; }
+  .seq-step.is-self { display: flex; padding-bottom: 0.6rem; }
+  .seq-label,
+  .seq-note {
+    position: relative;
+    left: var(--at);
+    transform: translateX(-50%);
+    width: max-content;
+  }
+  .seq-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    /* Never wider than twice the room on the nearer side, so it stays on the card */
+    max-width: min(22rem, calc(2 * min(var(--at), 100% - var(--at))));
+    text-align: center;
+  }
+  .seq-label code {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--s-line);
+    border-radius: 0.45rem;
+    background: var(--sl-color-bg);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .seq-sub { flex-basis: 100%; font-size: 0.75rem; color: var(--sl-color-gray-3); line-height: 1.3; }
+
+  .seq-trail {
+    position: absolute;
+    bottom: 0.7rem;
+    height: 0;
+    border-top: 2.5px dotted var(--s-trail);
+  }
+  /* The dot sits where the message lands */
+  .seq-trail::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sl-color-accent);
+  }
+  .is-back .seq-trail::after { right: auto; left: -4px; background: var(--oa-sage); }
+  .seq-pulse {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sl-color-accent);
+    opacity: 0;
+    animation: seq-drift 7s var(--s-ease) infinite;
+  }
+  .is-back .seq-pulse { background: var(--oa-sage); animation-direction: reverse; }
+  .seq-step:nth-child(odd) .seq-pulse { animation-delay: -3.5s; }
+  @keyframes seq-drift {
+    0% { left: 0; opacity: 0; }
+    15%, 85% { opacity: 0.8; }
+    100% { left: 100%; opacity: 0; }
+  }
+
+  .seq-note {
+    max-width: min(18rem, calc(2 * min(var(--at), 100% - var(--at))));
+    padding: 0.35rem 0.7rem;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--oa-sage) 14%, var(--sl-color-bg));
+    color: var(--sl-color-gray-2);
+    font-size: 0.8125rem;
+    text-align: center;
+    line-height: 1.35;
+  }
+
+  /* Narrow screens: centre every label and note so nothing runs off the card */
+  @media (max-width: 30rem) {
+    .seq-label,
+    .seq-note { left: 50%; max-width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seq-pulse { display: none; }
+  }
+</style>
