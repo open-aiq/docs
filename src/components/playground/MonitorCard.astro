@@ -2,6 +2,7 @@
 // The home-screen monitor card, matching the app's MonitorCard
 // (app/lib/widgets/monitor_card.dart): icon, name and status on top, then the
 // AQI block with temperature and PM2.5 beside it.
+import './playground.css'
 import AqiBlock from './AqiBlock.astro';
 import Icon from './Icon.astro';
 
@@ -97,6 +98,5 @@ const stats = [
   .sk-lines { display: grid; gap: 0.3rem; }
   .sk-value { width: 3rem; height: 1rem; }
   .sk-label { width: 4.2rem; height: 0.7rem; }
-  @keyframes pg-pulse { from { opacity: 1; } to { opacity: 0.35; } }
   @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 </style>

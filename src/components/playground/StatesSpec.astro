@@ -1,6 +1,7 @@
 ---
 // Empty, loading, error and "showing older data" states, matching the app's
 // widgets/states.dart and the dashboard's components/states.jsx.
+import './playground.css'
 import Icon from './Icon.astro';
 import MonitorIllustration from './MonitorIllustration.astro';
 ---
@@ -47,6 +48,5 @@ import MonitorIllustration from './MonitorIllustration.astro';
   .error-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 999px; background: var(--oa-primary-container); color: var(--oa-primary); }
   .button { border: 1px solid var(--oa-outline-variant); border-radius: var(--oa-radius-md); padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 500; }
   .quiet { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--oa-on-surface-variant); }
-  @keyframes pg-pulse { from { opacity: 1; } to { opacity: 0.35; } }
   @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 </style>

@@ -1,6 +1,7 @@
 ---
 // The readings inside the monitor, grouped like the app's MetricGroups
 // (app/lib/widgets/tiles.dart): particulates, how it feels, then climate.
+import './playground.css'
 import Icon from './Icon.astro';
 
 interface Props {
@@ -59,6 +60,5 @@ const groups = [
   small, .label { font-size: 0.72rem; color: var(--oa-on-surface-variant); }
   .sk { border-color: transparent; background: var(--oa-surface-container-highest); min-height: 6.5rem; animation: pg-pulse var(--oa-duration-pulse) ease-in-out infinite alternate; }
   .sk.row { min-height: 4.5rem; }
-  @keyframes pg-pulse { from { opacity: 1; } to { opacity: 0.35; } }
   @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 </style>

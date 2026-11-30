@@ -167,28 +167,15 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
 
   .roadmap {
     --rm-from: var(--sl-color-accent);
-    --rm-to: var(--oa-sage, #6f7f5c);
-    --rm-done: var(--oa-sage, #6f7f5c);
+    --rm-to: var(--oa-sage);
+    --rm-done: var(--oa-sage);
     --rm-card: color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
     --rm-line: var(--sl-color-hairline);
     --rm-muted: var(--sl-color-gray-3);
-    --rm-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-    --rm-shadow: 0 1px 2px rgb(59 39 22 / 0.05), 0 10px 28px -14px rgb(59 39 22 / 0.24);
-    --rm-shadow-lift: 0 2px 4px rgb(59 39 22 / 0.06), 0 26px 48px -20px rgb(59 39 22 / 0.34);
+    --rm-ease: var(--oa-ease);
+    --rm-shadow: var(--oa-shadow-rest);
+    --rm-shadow-lift: var(--oa-shadow-lift);
     margin-block: 1.5rem 2.5rem;
-  }
-  :global(:root[data-theme='dark']) .roadmap {
-    --rm-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 30px -14px rgb(0 0 0 / 0.6);
-    --rm-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 28px 50px -20px rgb(0 0 0 / 0.75);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* Raised surfaces: a soft resting shadow, lifting gently on hover. */
@@ -253,13 +240,12 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     border-radius: 999px;
     font-weight: 600;
     font-size: 0.875rem;
-    color: #fff;
+    color: var(--oa-on-primary);
     text-decoration: none;
     background: linear-gradient(120deg, var(--sl-color-accent), color-mix(in srgb, var(--sl-color-accent) 60%, var(--rm-to)));
     box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--sl-color-accent) 70%, transparent);
     transition: transform 0.4s var(--rm-ease), box-shadow 0.4s var(--rm-ease);
   }
-  :global(:root[data-theme='dark']) .rm-button { color: #2a1d10; }
   .rm-button:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--sl-color-accent) 80%, transparent); }
   .rm-button svg,
   .rm-follow svg {
@@ -329,9 +315,9 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
   }
   .rm-step-node svg { width: 0.8rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .rm-step.is-complete .rm-step-node,
-  .rm-step.is-current .rm-step-node { color: #fff; background: var(--rm-step); border-color: var(--rm-step); }
-  :global(:root[data-theme='dark']) .rm-step.is-complete .rm-step-node { color: #1f2617; }
-  :global(:root[data-theme='dark']) .rm-step.is-current .rm-step-node { color: #2a1d10; }
+  .rm-step.is-current .rm-step-node { background: var(--rm-step); border-color: var(--rm-step); }
+  .rm-step.is-complete .rm-step-node { color: var(--oa-on-secondary); }
+  .rm-step.is-current .rm-step-node { color: var(--oa-on-primary); }
   .rm-step.is-current .rm-step-node { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 14%, transparent); }
   .rm-step-title { font-size: 0.9rem; font-weight: 600; color: var(--sl-color-white); }
   .rm-step.is-planned .rm-step-title { color: var(--sl-color-gray-2); }
@@ -468,15 +454,13 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     box-shadow: var(--rm-shadow);
   }
   .rm-node svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .is-complete .rm-node { color: #fff; background: var(--rm-done); border-color: var(--rm-done); }
-  :global(:root[data-theme='dark']) .is-complete .rm-node { color: #1f2617; }
+  .is-complete .rm-node { color: var(--oa-on-secondary); background: var(--rm-done); border-color: var(--rm-done); }
   .is-current .rm-node {
-    color: #fff;
+    color: var(--oa-on-primary);
     background: var(--sl-color-accent);
     border-color: var(--sl-color-accent);
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--sl-color-accent) 14%, transparent), var(--rm-shadow);
   }
-  :global(:root[data-theme='dark']) .is-current .rm-node { color: #2a1d10; }
   .rm-here {
     display: none;
     position: absolute;
@@ -562,8 +546,7 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     mask: radial-gradient(circle, transparent 0.32rem, #000 0.33rem);
   }
   .is-done .rm-dot { background: var(--rm-done); -webkit-mask: none; mask: none; }
-  .rm-dot svg { width: 0.75rem; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-  :global(:root[data-theme='dark']) .rm-dot svg { stroke: #1f2617; }
+  .rm-dot svg { width: 0.75rem; fill: none; stroke: var(--oa-on-secondary); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
   /* One link per phase */
   .rm-follow {

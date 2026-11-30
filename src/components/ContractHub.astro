@@ -10,7 +10,7 @@ interface Props { hub: string; tech?: string; groups: Group[]; label: string }
 const { hub, tech, groups, label } = Astro.props
 ---
 
-<figure class="hub not-content" aria-label={label}>
+<figure class="hub oa-panel not-content" aria-label={label}>
   <div class="hub-top">
     <span class="hub-node">{hub}</span>
     {tech && <span class="hub-tech">{tech}</span>}
@@ -41,16 +41,8 @@ const { hub, tech, groups, label } = Astro.props
     --h-ink: var(--oa-ink);
     --h-trail: color-mix(in srgb, var(--sl-color-gray-4) 70%, transparent);
     --h-line: var(--sl-color-hairline);
-    --h-card: color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
     margin: 1.25rem 0 2rem;
     padding: clamp(0.75rem, 3vw, 1.25rem);
-    border: 1px solid var(--h-line);
-    border-radius: 1.5rem;
-    background:
-      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--sl-color-accent) 10%, transparent), transparent 45%),
-      radial-gradient(circle at 96% 95%, color-mix(in srgb, var(--h-sage) 10%, transparent), transparent 40%),
-      var(--h-card);
-    box-shadow: var(--oa-shadow-rest);
     container-type: inline-size;
   }
   ul { list-style: none; margin: 0; padding: 0; }

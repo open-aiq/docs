@@ -3,6 +3,7 @@
 // On the left, the AQI tile over particulates (3:1); on the right, how it
 // feels over climate (2:2). The monitor's facts sit underneath as bubbles.
 // Matches MonitorReadings in the dashboard's src/components/readings.jsx.
+import './playground.css'
 import AqiBlock from './AqiBlock.astro';
 import DeviceFacts from './DeviceFacts.astro';
 import Icon from './Icon.astro';
@@ -91,7 +92,6 @@ const climate = [
   .sk { min-height: 5rem; border-radius: var(--oa-radius-xl); background: var(--oa-surface-container-highest); animation: pg-pulse var(--oa-duration-pulse) ease-in-out infinite alternate; }
   .right .sk { min-height: 0; }
   .aqi-sk { min-height: 0; border-radius: var(--oa-radius-sheet); }
-  @keyframes pg-pulse { from { opacity: 1; } to { opacity: 0.35; } }
   @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
   @media (max-width: 40rem) {
     .cols { grid-template-columns: minmax(0, 1fr); }
