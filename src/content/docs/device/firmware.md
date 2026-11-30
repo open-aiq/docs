@@ -56,6 +56,26 @@ buttons:
 | `BTN:LEFT` / `BTN:RIGHT` | Left / right button |
 | `BTN:HELP` | Lists these commands |
 
+## Self-test
+
+The same console can check the board's hardware for you. It's useful after
+building a board, or when a reading looks wrong and you want to know which
+part is to blame. Type `TEST:ALL`, or test one part:
+
+| Line | What it checks |
+| --- | --- |
+| `TEST:I2C` | The SHT30 and the OLED each answer at one address |
+| `TEST:SHT30` | Three reads with good checksums and room-like values |
+| `TEST:PMS` | The particle sensor wakes, sends good frames, sleeps and wakes again |
+| `TEST:OLED` | Every pixel on, two checkerboards, then a border with `TOP LEFT` |
+| `TEST:LED` | Red, green, blue, then white |
+| `TEST:BUTTONS` | Nothing pressed for 2 s, then each button when you're asked |
+
+Each result prints as a `SELFTEST` line with `PASS`, `FAIL` or `SKIP`, and a
+summary comes at the end. The board can't see its own screen or LED, so watch
+those yourself. A button you don't press in 10 s is a `SKIP`, not a failure.
+`TEST:ALL` takes about a minute, and the monitor goes back to normal afterwards.
+
 ## Development provisioning
 
 A development build can seed empty storage, skipping the app:

@@ -47,6 +47,11 @@ time spends a fifth as many hours on its wearing parts. Here's the cycle:
 3. We average every reading for the next 30 s, about 13 of them.
 4. It sleeps for the remaining 4 minutes.
 
+Waking it takes a little care. After a few minutes asleep, the sensor can miss
+a command sent right after the wake and then stay silent. So we send the wake
+twice, 100 ms apart, before asking for readings. If nothing arrives within 5 s,
+the firmware sends the wake again and restarts the warm-up.
+
 Each 10-minute upload averages two bursts, about 26 readings. The fan and laser
 run 60 s in every 5 minutes, so we expect roughly five times longer life.
 That's an estimate from running hours, not a measured result. No study we
