@@ -33,6 +33,20 @@ displays it.
   SHA-256 and size. Only owner-approved updates install, and a failing image
   rolls back. See [Firmware updates](../../device/ota/).
 
+## Your IP address
+
+Like any web server, the API sees the IP address behind every request, from a
+browser, the app or a monitor. I use it for two things:
+
+- **Rate limits.** Requests to the public pages and the map are counted per IP
+  address, so one visitor can't flood the server. The count lives only in
+  memory, for about a minute, and is never saved.
+- **Request logs.** Each request is logged with its IP address, the time, the
+  path and the result. That's how I spot abuse and track down problems. The
+  logs stay with my hosting provider, Render, which deletes them after a set
+  period. Only I can read them, and I never use them to track people or share
+  them with anyone.
+
 ## Keeping secrets out of Git
 
 Never commit `.env` files, Clerk secret keys, device keys, firmware built with
