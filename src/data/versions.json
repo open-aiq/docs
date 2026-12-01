@@ -39,23 +39,30 @@
         "backend": [
           { "version": "0.4.0", "info": "Logs, OTA" },
           { "version": "0.4.1", "info": "App-only keys" },
-          { "version": "0.4.2", "info": "Delete account" }
+          { "version": "0.4.2", "info": "Delete account" },
+          { "version": "0.4.3", "info": "Rate limits" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
           { "version": "0.4.1", "info": "App-only keys" },
-          { "version": "0.4.2", "info": "Sand & Sage" }
+          { "version": "0.4.2", "info": "Sand & Sage" },
+          { "version": "0.4.3", "info": "Account page" },
+          { "version": "0.4.4", "info": "Social card" },
+          { "version": "0.4.5", "info": "Accessibility" }
         ],
         "firmware": [
           { "version": "0.4.0", "info": "Proto2 pins" },
           { "version": "0.4.1", "info": "LED, screens" },
           { "version": "0.4.2", "info": "Pair button" },
+          { "version": "0.4.3", "info": "Pair button only" },
           { "version": "0.4.4", "info": "PMS UART sleep" },
-          { "version": "0.4.5", "info": "PMS wake, self-test" }
+          { "version": "0.4.5", "info": "PMS wake, self-test" },
+          { "version": "0.4.6", "info": "Boot-loop fix" }
         ],
         "app": [
           { "version": "0.4.1", "info": "First release" },
           { "version": "0.4.2", "info": "Sand & Sage" },
+          { "version": "0.4.3", "info": "Account page" },
           { "version": "0.4.4", "info": "Pair copy" }
         ],
         "hardware": [
