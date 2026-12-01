@@ -12,6 +12,19 @@ that work together. Open a version for its notes and downloads.
 
 ## Making a release
 
+Every repository works the same way. `main` only takes PRs, and nothing on it
+ships by itself. A release is a branch:
+
+1. `make release version=0.4.7 info="PMS wake"` runs on your Mac, from `main`.
+   It can release any commit on `main` (add `commit=<sha>`), not only the
+   newest. It checks, verifies and builds in a temporary worktree, then pushes
+   `release/v0.4.7` with its tag and a draft GitHub release holding the files.
+2. Actions opens a PR from that branch into `deploy`.
+3. Merging the PR ships it: Actions publishes the release and deploys exactly
+   those files. It never builds anything itself.
+4. This site then adds the release with its label (`info`) to the registry,
+   syncs the API reference for a backend release, and redeploys.
+
 The registry lives in
 [`src/data/versions.json`](https://github.com/open-aiq/docs/blob/main/src/data/versions.json)
 and is published at [`/versions.json`](https://docs.air-iq.net/versions.json).
@@ -23,9 +36,7 @@ Every `make release` checks it first:
 - **Registry unreachable**: the release is refused.
 
 Before 1.0, each minor version is its own family; from 1.0, there's one per
-major. New GitHub releases show up on the next deploy. To give one a short
-label, add it to the family's `releases` list, like
-`{ "version": "0.4.1", "info": "API fix" }`.
+major. You don't add released versions by hand any more; step 4 does it.
 
 New to releasing? Email me at
 [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com) and I'll walk through it with you.

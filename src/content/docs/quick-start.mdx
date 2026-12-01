@@ -110,14 +110,14 @@ This site, built with Astro and Starlight. It also owns the design tokens for ev
 make init
 make dev          # live reload
 make verify       # versions, tokens, types, build, links
-make api:sync     # after `make swagger:gen` in the backend
+make api:sync     # from ../backend, or TAG=v0.4.4 for a release
 make tokens:sync  # after changing src/data/tokens.json
 make icons:sync   # after changing the shared icons (needs Flutter, fonttools)
 make brand:sync   # after changing the logo or brand colors
 ```
 
 - `make tokens:sync` regenerates the theme files and AQI bands in docs, `../frontend`, `../app` and `../device`. `make verify` fails if they drift.
-- Don't hand-edit the generated API pages or the Swagger snapshot. CI checks the snapshot against the backend's `main`.
+- Don't hand-edit the generated API pages or the Swagger snapshot. CI checks the snapshot against the backend's latest release, and each backend release syncs it for you.
 
 </TabItem>
 </Tabs>
@@ -138,7 +138,7 @@ Adding monitors and replacing their keys only happens in the app, so the key goe
 
 ## Releases
 
-The backend, dashboard, app and firmware release with `make release` from a clean `main`. Hardware releases carry only the Gerber zip and the PDF, gathered by `scripts/release.sh pcb/<board> <version>` and uploaded with the `gh` command it prints. The docs deploy from `main`. Register a new major or minor version in the [version registry](../releases/) first. Tagging and publishing are for maintainers.
+Every repository releases the same way: `make release` on `main` cuts a `release/vX.Y.Z` branch with its tag and a draft release, and merging its PR into `deploy` publishes and deploys it. The docs deploy from `main` and list each release on their own. Register a new major or minor version in the [version registry](../releases/) first. [Making a release](../releases/#making-a-release) has the details; releasing is for maintainers.
 
 ## Get in touch
 
