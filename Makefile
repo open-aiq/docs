@@ -3,7 +3,7 @@ NPM ?= npm
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init dev build preview types\:check versions\:check links\:check api\:sync api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
+.PHONY: help init dev build preview types\:check versions\:check links\:check api\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
 
 ## help: Show available commands
 help:
@@ -40,11 +40,24 @@ links\:check:
 	$(NPM) run check:links
 
 ##.
-## api:sync: Copy the backend Swagger snapshot and problem catalog — make api:sync [SWAGGER=../backend/docs/swagger.yaml]
+## api:sync: Copy the backend Swagger snapshot and problem catalog — make api:sync [TAG=v0.4.4 | SWAGGER=../backend/docs/swagger.yaml]
 api\:sync:
-	$(NPM) run sync:api -- $(SWAGGER)
+	@if [ -n "$(TAG)" ]; then \
+		dir="$$(mktemp -d)"; \
+		for file in swagger.yaml problems.json; do \
+			curl -fsSL "https://raw.githubusercontent.com/open-aiq/backend/$(TAG)/docs/$$file" -o "$$dir/$$file" || exit 1; \
+		done; \
+		$(NPM) run sync:api -- "$$dir/swagger.yaml"; \
+	else \
+		$(NPM) run sync:api -- $(SWAGGER); \
+	fi
 
-## api:check: Check the API snapshot against open-aiq/backend main
+## registry:add: Add a released version to the registry — make registry:add COMPONENT=firmware VERSION=0.4.7 INFO="PMS wake"
+registry\:add:
+	@test -n "$(COMPONENT)" -a -n "$(VERSION)" -a -n "$(INFO)" || { echo 'usage: make registry:add COMPONENT=<component> VERSION=<x.y.z> INFO="<1-3 words>"'; exit 1; }
+	node scripts/add-release.mjs "$(COMPONENT)" "$(VERSION)" "$(INFO)"
+
+## api:check: Check the API snapshot against the backend's latest release
 api\:check:
 	$(NPM) run check:api
 

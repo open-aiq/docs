@@ -92,9 +92,11 @@ to reset.
 
 ## Releases
 
-Maintainers run `make release` on a clean `main`. It checks the
-[version registry](../../releases/), runs `make verify`, builds both images for
-both OLED controllers, tags the version, and publishes a GitHub release.
+Maintainers run `make release version=<x.y.z> info="<label>"` on `main`. It
+checks the [version registry](../../releases/), runs `make ci`, builds both
+images for both OLED controllers, and pushes a `release/vX.Y.Z` branch with its
+tag and a draft release. Merging that branch's PR into `deploy` publishes the
+release and offers the sh1106 image to monitors over the air.
 
 Stuck on a build or flash? Email me at
 [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com) and I'll help.
