@@ -57,7 +57,8 @@
           { "version": "0.4.3", "info": "Pair button only" },
           { "version": "0.4.4", "info": "PMS UART sleep" },
           { "version": "0.4.5", "info": "PMS wake, self-test" },
-          { "version": "0.4.6", "info": "Boot-loop fix" }
+          { "version": "0.4.6", "info": "Boot-loop fix" },
+          { "version": "0.4.7", "info": "Deploy flow 1" }
         ],
         "app": [
           { "version": "0.4.1", "info": "First release" },
