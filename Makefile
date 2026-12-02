@@ -1,9 +1,11 @@
 NPM ?= npm
+# Node version for local work and CI; workflows read .nvmrc too.
+NODE_PIN := $(shell cat .nvmrc)
 
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init dev build preview types\:check versions\:check links\:check api\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
+.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check api\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
 
 ## help: Show available commands
 help:
@@ -11,9 +13,26 @@ help:
 	@echo ""
 	@sed -n 's/^## //p' $(MAKEFILE_LIST) | awk '{ i = index($$0, ": "); if (i) printf "  %-20s %s\n", substr($$0, 1, i - 1), substr($$0, i + 2); else print "" }'
 
-## init: Install the exact dependencies from package-lock.json
+## init: Check Node (.nvmrc), then install the exact dependencies from package-lock.json
 init:
+	@$(MAKE) --no-print-directory node:check
 	$(NPM) ci
+
+## node:check: Check the installed Node is the one .nvmrc pins
+node\:check:
+	@have="$$(node --version 2>/dev/null)"; have="$${have#v}"; \
+	if [ "$$have" = "$(NODE_PIN)" ]; then echo "Node $$have, as pinned."; exit 0; fi; \
+	if [ -z "$$have" ]; then \
+		echo "error: Node $(NODE_PIN) is needed (pinned in .nvmrc), but node isn't installed."; \
+	else \
+		echo "error: Node $(NODE_PIN) is needed (pinned in .nvmrc), but node is $$have."; \
+	fi; \
+	echo "Install it, then run make init again:"; \
+	echo "  mise (recommended): mise settings add idiomatic_version_file_enable_tools node && mise install"; \
+	echo "  nvm:                nvm install"; \
+	echo "  or download it:     https://nodejs.org/en/download"; \
+	echo "mise and nvm both read .nvmrc. To move to a new Node, change .nvmrc."; \
+	exit 1
 
 ## dev: Start the Astro dev server with live reload
 dev:
