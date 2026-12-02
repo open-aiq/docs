@@ -47,6 +47,12 @@ jobs:
     steps:
       - name: Check out documentation
         uses: actions/checkout@v7
+      # The prototype's web and mobile halves come from the latest frontend
+      # and app releases, next to the switch page in public/prototype/.
+      - name: Fetch the prototype
+        run: make prototype:sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Read the pinned Node version
         id: node
         run: echo "version=$(cat .nvmrc)" >>"$GITHUB_OUTPUT"

@@ -10,14 +10,14 @@
       "repo": "open-aiq/frontend",
       "links": [
         { "label": "Open the dashboard", "url": "https://open.air-iq.net" },
-        { "label": "Try the prototype", "url": "https://open.air-iq.net/prototype/#web" }
+        { "label": "Try the prototype", "url": "https://docs.air-iq.net/prototype/#web" }
       ]
     },
     "app": {
       "name": "Mobile app",
       "repo": "open-aiq/app",
       "links": [
-        { "label": "Try the prototype", "url": "https://open.air-iq.net/prototype/#mobile" }
+        { "label": "Try the prototype", "url": "https://docs.air-iq.net/prototype/#mobile" }
       ]
     },
     "firmware": {

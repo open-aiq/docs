@@ -1,5 +1,8 @@
 node_modules/
 dist/
+# The prototype's halves, from release assets (make prototype:sync)
+public/prototype/web/
+public/prototype/mobile/
 .astro/
 .DS_Store
 

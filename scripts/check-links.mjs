@@ -9,7 +9,11 @@ async function files(directory) {
 }
 
 const root = resolve('dist')
-const htmlFiles = (await files(root)).filter((file) => extname(file) === '.html')
+// The prototype comes from other repositories' release assets
+// (make prototype:sync), so its pages aren't checked here.
+const htmlFiles = (await files(root)).filter(
+  (file) => extname(file) === '.html' && !file.startsWith(join(root, 'prototype')),
+)
 const failures = []
 for (const file of htmlFiles) {
   const html = await readFile(file, 'utf8')
