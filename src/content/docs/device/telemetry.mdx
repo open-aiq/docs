@@ -3,6 +3,8 @@ title: Telemetry and display
 description: Sampling, uploads and the OLED screens.
 ---
 
+import { timings } from '../../../data/device-timing'
+
 The monitor reads temperature and humidity every **20 seconds**. The particle
 sensor works in short bursts instead: every 5 minutes it wakes, settles for
 30 s, and the firmware averages every reading from the next 30 s. Then it rests, which
@@ -12,6 +14,26 @@ Every **10 minutes** the monitor averages the window (two bursts, about 26
 particle readings), recomputes AQI from those averages, and uploads one
 reading. Uploads go out while the sensor rests, and the first one follows the
 first burst, about a minute after boot.
+
+<details>
+<summary>Every timing, from the firmware</summary>
+
+<table>
+  <thead>
+    <tr><th>Constant</th><th>Value</th><th>What it does</th></tr>
+  </thead>
+  <tbody>
+    {timings.map((timing) => (
+      <tr>
+        <td><code>{timing.name}</code></td>
+        <td>{timing.value}</td>
+        <td>{timing.meaning}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+</details>
 
 ```json
 {
@@ -37,7 +59,7 @@ first burst, about a minute after boot.
 Over Bluetooth, `LIVE:ON` streams every 20-second sample, using the same field
 names and `null` for a missing sensor. Particle values come from the latest
 burst, so they stay the same while the sensor rests. See
-[BLE provisioning](../ble/#command-reference).
+[BLE provisioning](../ble/#every-line).
 
 ## Display
 
@@ -60,9 +82,14 @@ You may also see:
   try. That's usually a few seconds, and longer if the network is out of reach.
 - `PAIRING` with the passkey, during Bluetooth pairing
 - A percentage over `Updating, keep power`, during a firmware update
-- `warming up...` on the AQI screen, before the first burst. If it comes back
-  later, the particle sensor sent nothing in its last burst; check its cable.
-- `Hold pair btn 3s`, on a monitor that isn't set up yet
+- `warming up...` on the AQI screen, before the first burst
+- `no PM reading` on the AQI screen, when the particle sensor went quiet or its
+  reads keep failing (fault 1 on [the status LED](../status-led/#fault-codes));
+  check its cable
+- `Hold pair btn 3s`, on a monitor that isn't set up yet. It shows ahead of
+  both of the above.
+
+The screen font is plain ASCII, so units show as `ug/m3` and `C`.
 
 The band names and colors are the [US EPA bands](../../concepts/aqi/) you see
 in the app and dashboard.
