@@ -7,6 +7,10 @@ on:
     # Daily rebuild keeps release and roadmap progress current.
     - cron: "17 3 * * *"
   workflow_dispatch:
+  # A component's release.yml sends this when it opens a release PR, so the
+  # new tag shows on the releases page as Unreleased.
+  repository_dispatch:
+    types: [release-pr]
 
 permissions:
   contents: read
