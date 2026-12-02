@@ -1,0 +1,136 @@
+---
+// One card of the wiring diagram: a view's overview, or a part or wire.
+import type { Card } from '../data/wiring'
+
+interface Props {
+  card: Card
+  layouts: string
+}
+const { card, layouts } = Astro.props
+const overview = card.id.startsWith('overview')
+---
+
+<section class:list={['w-card', { 'is-overview': overview }]} id={`wd-card-${card.id}`} data-id={card.id} data-layouts={layouts}>
+  <header>
+    <h3>{card.title}</h3>
+    {card.tech && <span class="w-tech">{card.tech}</span>}
+  </header>
+  <p>
+    {card.body}
+    {card.hint && <span class:list={['w-hint', { 'is-js': overview }]}> {card.hint}</span>}
+  </p>
+  {
+    card.chips && (
+      <ul class="w-chips">
+        {card.chips.map((chip) => (
+          <li>
+            <code>{chip}</code>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    card.links && (
+      <p class="w-links">
+        {card.links.map((link) => (
+          <a href={link.href}>
+            {link.label}
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </a>
+        ))}
+      </p>
+    )
+  }
+</section>
+
+<style>
+  /* Its own copies of the wiring diagram's tokens. */
+  .w-card {
+    --w-line: var(--sl-color-hairline);
+    --w-card: color-mix(in srgb, var(--sl-color-gray-6) 45%, var(--sl-color-bg));
+    --w-ease: var(--oa-ease);
+  }
+  .w-card {
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--w-line);
+    border-radius: 1rem;
+    background: var(--sl-color-bg);
+    box-shadow: 0 1px 2px rgb(59 39 22 / 0.04);
+    animation: w-rise 0.5s var(--w-ease);
+  }
+  .w-card header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+  }
+  .w-card h3 {
+    margin: 0;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    color: var(--sl-color-white);
+  }
+  .w-tech {
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+    background: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
+  }
+  .w-hint.is-js { display: none; }
+  :global(.wd.is-ready) .w-hint.is-js { display: inline; }
+  .w-card p {
+    margin: 0.4rem 0 0;
+    color: var(--sl-color-gray-2);
+  }
+  .w-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .w-chips code {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--w-line);
+    border-radius: 0.4rem;
+    font-size: 0.75rem;
+    background: var(--w-card);
+  }
+  .w-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .w-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+  .w-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .w-links svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.4s var(--w-ease);
+  }
+  .w-links a:hover svg { transform: translateX(3px); }
+  .w-links a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
+  @keyframes w-rise { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .w-card, .w-card * { animation: none !important; transition: none !important; }
+  }
+</style>
