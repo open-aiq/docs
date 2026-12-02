@@ -4,7 +4,7 @@ Unified documentation for the Open AIQ hardware and software ecosystem, built wi
 
 ## Development
 
-Use Node 24 and npm. Run `make help` to see every command.
+Use the Node version in `.nvmrc` and npm; mise and nvm both pick it up, and CI uses it too. Run `make help` to see every command.
 
 ```bash
 make init

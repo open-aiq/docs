@@ -30,7 +30,7 @@ jobs:
       - name: Use Node.js 24
         uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - name: Install dependencies
         run: npm ci
@@ -47,10 +47,13 @@ jobs:
     steps:
       - name: Check out documentation
         uses: actions/checkout@v7
+      - name: Read the pinned Node version
+        id: node
+        run: echo "version=$(cat .nvmrc)" >>"$GITHUB_OUTPUT"
       - name: Build and upload site
         uses: withastro/action@v6
         with:
-          node-version: 24
+          node-version: ${{ steps.node.outputs.version }}
         env:
           # Lets the releases page read component releases without hitting
           # GitHub's anonymous API rate limit.
