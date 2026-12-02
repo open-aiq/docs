@@ -8,14 +8,12 @@ import { gpioLabel, pinTable } from "../../../data/wiring";
 
 You'll need:
 
-- an ESP32-S3 board with at least 4 MB of flash (I use the DevKitC-1)
-- a Plantower **PMS5003** particulate sensor
-- a Sensirion **SHT30** temperature and humidity sensor
-- a 128×64 I²C **OLED**, with either an SH1106 (default) or SSD1306 controller
-- three push buttons (left, right and pair), a breadboard and some jumper
-  wires
-- optional: an RGB status LED (WS2812). Every ESP32-S3-DevKitC-1 has one on
-  board
+- [ESP32-S3 DevKitC-1](/datasheets/espressif-esp32-s3-devkitc-1-v1.1-user-guide.pdf): [schematic](/datasheets/espressif-esp32-s3-devkitc-1-v1.1-schematic.pdf), [PCB layout](/datasheets/espressif-esp32-s3-devkitc-1-v1.1-pcb-layout.pdf), [WROOM-1 module](/datasheets/espressif-esp32-s3-wroom-1-datasheet.pdf), [ESP32-S3 chip](/datasheets/espressif-esp32-s3-datasheet.pdf)
+- [PMS5003](/datasheets/plantower-pms5003-manual-v2.3.pdf)
+- [SHT30](/datasheets/sensirion-sht3x-datasheet.pdf)
+- 128×64 OLED: [SH1106](/datasheets/sinowealth-sh1106-datasheet.pdf) or [SSD1306](/datasheets/solomon-ssd1306-datasheet.pdf)
+- [WS2812B status LED](/datasheets/worldsemi-ws2812b-datasheet.pdf) (optional; the DevKitC-1 has one)
+- Three buttons, a breadboard and jumper wires
 
 Here's how it all connects. Pick the breadboard if you're wiring it by hand,
 or Proto2 if you have the carrier board.
