@@ -33,9 +33,6 @@ first burst, about a minute after boot.
   </tbody>
 </table>
 
-The SHT30 is also read once right after boot, so the screen has temperature
-and humidity within a second or so.
-
 </details>
 
 ```json
@@ -66,13 +63,13 @@ burst, so they stay the same while the sensor rests. See
 
 ## Display
 
-The buttons cycle three screens:
+The buttons cycle three screens: left goes back, right goes forward.
 
 | Screen | Shows |
 | --- | --- |
 | AQI | AQI as a large number<br />Band name and a six-step gauge<br />Feels-like temperature (heat index)<br />Wi-Fi icon, struck through when offline |
 | Readings | PM1.0, PM2.5 and PM10 in µg/m³<br />Temperature and humidity |
-| Network | Wi-Fi name and signal bars<br />IP address, or `Offline`<br />Last upload, such as `Sent 2m ago`<br />Firmware version |
+| Network | Wi-Fi name and signal bars, or `No WiFi yet`<br />IP address, or `Offline`<br />Last upload, such as `Sent 2m ago`, or `Not set up yet`<br />Firmware version |
 
 The screen has one color, so the band shows as a name and a gauge: six boxes,
 Good on the left, with the current band filled. The band's color is on
@@ -86,9 +83,9 @@ You may also see:
 - `PAIRING` with the passkey, during Bluetooth pairing
 - A percentage over `Updating, keep power`, during a firmware update
 - `warming up...` on the AQI screen, before the first burst
-- `no PM reading` on the AQI screen, when the particle sensor went quiet or its
-  reads keep failing (fault 1 on [the status LED](../status-led/#fault-codes));
-  check its cable
+- `no PM reading` on the AQI screen, when the particle sensor went quiet for a
+  whole burst; check its cable. Failing reads also raise fault 1 on
+  [the status LED](../status-led/#fault-codes)
 - `Hold pair btn 3s`, on a monitor that isn't set up yet. It shows ahead of
   both of the above.
 
