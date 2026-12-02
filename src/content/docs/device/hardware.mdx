@@ -4,6 +4,7 @@ description: Parts, wiring and flash layout.
 ---
 
 import WiringDiagram from "../../../components/WiringDiagram.astro";
+import { device, sourceLines } from "../../../data/pins";
 import { gpioLabel, pinTable } from "../../../data/wiring";
 
 You'll need:
@@ -14,9 +15,6 @@ You'll need:
 - 128×64 OLED: [SH1106](/datasheets/sinowealth-sh1106-datasheet.pdf) or [SSD1306](/datasheets/solomon-ssd1306-datasheet.pdf)
 - [WS2812B status LED](/datasheets/worldsemi-ws2812b-datasheet.pdf) (optional; the DevKitC-1 has one)
 - Three buttons, a breadboard and jumper wires
-
-Here's how it all connects. Pick the breadboard if you're wiring it by hand,
-or Proto2 if you have the carrier board.
 
 <WiringDiagram />
 
@@ -42,51 +40,48 @@ or Proto2 if you have the carrier board.
   </tbody>
 </table>
 
-The PMS5003 needs only four wires: TX, RX, VCC and GND. Since firmware
-v0.4.4 it [rests between samples](../particle-sensor/) by UART command, so
-SET and RESET stay unconnected; the sensor pulls them up itself. If your
-breadboard still has them wired to GPIO 8 and 16, that's fine too.
+{device ? (
+  <p>
+    Pins from <a href={device.url}><code>src/board.rs</code></a> at device {device.tag}.
+  </p>
+) : (
+  <p>
+    Pins from a saved copy of <code>src/board.rs</code> (GitHub was unreachable at build time).
+  </p>
+)}
 
-This is the map for the Proto2 carrier board. If you wired a breadboard before
-it, yours probably uses SDA 8, SCL 9, sensor TX 18, sensor RX 17 and buttons 4
-(right) and 5 (left). Rewire it, or keep using firmware from before the change.
-If it has no pair button yet, add one on GPIO 7 (see [Buttons](#buttons)).
+{sourceLines.length > 0 && (
+  <details>
+    <summary>Show the code</summary>
+    <pre><code>{sourceLines.map((l) => `${String(l.number).padStart(3)}  ${l.text.trim()}`).join('\n')}</code></pre>
+  </details>
+)}
 
-- **I²C:** the OLED and SHT30 share one 400 kHz bus at 3.3 V, and it needs
-  pull-up resistors. Most breakouts already have them. If yours don't, add
-  4.7 kΩ from SDA and from SCL to 3.3 V, like Proto2's R1 and R2.
-- **PMS5003:** it needs 5 V power, and its UART runs at 9600 baud with 3.3 V
-  logic. Cable pin orders vary, so wire by the labels.
-- **Status LED:** the firmware sends the same signal to GPIO 48 and 38, so the
-  devkit's LED lights on either board revision. Leave both pins free.
-- **Buttons:** wire to ground; the chip's internal pull-ups do the rest.
+- **I²C:** the OLED and SHT30 share one 400 kHz bus. Add 4.7 kΩ pull-ups to
+  3.3 V if your breakouts don't have them.
+- **PMS5003:** 5 V power, 9600 baud, 3.3 V logic. Leave SET and RESET
+  unconnected.
+- **Status LED:** GPIO 48 and 38. Leave both free.
+- **Buttons:** wire to ground.
+- **Addresses:** SHT30 `0x44` or `0x45`, OLED `0x3C` or `0x3D`.
+- **OLED controller:** build with `OLED_CONTROLLER=sh1106` (default) or
+  `ssd1306`, or grab the matching release image.
 
-At boot, the firmware looks for the SHT30 at `0x44` or `0x45` and the OLED at
-`0x3C` or `0x3D`. If a part is missing, it's logged and the rest keeps working.
-The OLED controller can't be detected, so choose it at build time
-(`OLED_CONTROLLER=sh1106` or `ssd1306`) or grab the matching release image.
-
-`src/board.rs` in the device repository is the source of truth for pins. The
-board itself, with schematic, Gerbers and BOM, is in
-[open-aiq/hardware](https://github.com/open-aiq/hardware/tree/main/pcb/proto2). Stuck on wiring?
-Email me at [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com).
+Board files: [open-aiq/hardware](https://github.com/open-aiq/hardware/tree/main/pcb/proto2).
+Stuck? Email [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com).
 
 ## Buttons
-
-There are three: right, left and pair.
 
 | Press | What happens |
 | --- | --- |
 | Right | Next screen: AQI, Readings, Network |
 | Left | Previous screen |
-| Hold pair for 3 s | Opens Bluetooth pairing for 5 minutes. Holding it again restarts the 5 minutes |
+| Hold pair for 3 s | Bluetooth pairing for 5 minutes |
 
-On a breadboard, wire the pair button from GPIO 7 to ground, like the other
-two. Without one, you can still open pairing by typing `BTN:PAIR` in the
-[serial console](../firmware/#serial-console).
+No pair button? Type `BTN:PAIR` in the [serial console](../firmware/#serial-console).
 
 ## Flash layout
 
-`partitions.csv` holds two 1.94 MB app slots (`ota_0`, `ota_1`), which enable
-[over-the-air updates](../ota/) with rollback. It fits any ESP32-S3 module with
-4 MB of flash or more. Provisioning settings live in `nvs` and survive updates.
+`partitions.csv` has two 1.94 MB app slots (`ota_0`, `ota_1`) for
+[over-the-air updates](../ota/), so you need 4 MB of flash or more. Settings
+live in `nvs` and survive updates.

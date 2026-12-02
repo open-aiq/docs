@@ -1,8 +1,9 @@
 // How the monitor is wired, for the hardware page's wiring diagram and pin
-// table. `device/src/board.rs` in open-aiq/device is the source of truth for
-// pins; when it changes, update `netPin` here and both drawings follow.
+// table. The GPIOs come from `src/board.rs` in open-aiq/device, read at
+// build time by ./pins.ts, so the drawing follows the firmware.
+import { pins } from './pins'
 
-export type Layout = 'breadboard' | 'proto2'
+export type Layout = 'breadboard' | 'schematic' | 'pcb'
 
 export type NetId = 'v5' | 'v3' | 'gnd' | 'sda' | 'scl' | 'tx' | 'rx' | 'left' | 'right' | 'pair'
 
@@ -16,13 +17,13 @@ export const netPin: Record<NetId, string> = {
   v5: '5V',
   v3: '3V3',
   gnd: 'GND',
-  sda: '5',
-  scl: '4',
-  tx: '18',
-  rx: '17',
-  right: '15',
-  left: '6',
-  pair: '7',
+  sda: pins.sda,
+  scl: pins.scl,
+  tx: pins.tx,
+  rx: pins.rx,
+  right: pins.right,
+  left: pins.left,
+  pair: pins.pair,
 }
 
 export const pinTable: { part: string; signal: string; net: NetId; note?: string }[] = [
@@ -32,7 +33,7 @@ export const pinTable: { part: string; signal: string; net: NetId; note?: string
   { part: 'PMS5003', signal: 'sensor RX ← ESP TX', net: 'tx' },
   { part: 'Right button', signal: 'active-low', net: 'right' },
   { part: 'Left button', signal: 'active-low', net: 'left' },
-  { part: 'Pair button', signal: 'active-low', net: 'pair', note: 'Proto2' },
+  { part: 'Pair button', signal: 'active-low', net: 'pair' },
 ]
 
 export const gpioLabel = (net: NetId) => (/^\d+$/.test(netPin[net]) ? `GPIO ${netPin[net]}` : netPin[net])
@@ -52,16 +53,23 @@ export const cards: Card[] = [
   {
     id: 'overview-breadboard',
     title: 'Breadboard build',
-    body: 'The devkit is too wide for one breadboard, so it spans two, across the rails between them. I cut the rails off the top of the lower board and move them to its bottom edge, for the I²C bus. Jumper wires run to each part, in the usual colours. Turn off the breadboard to see the same wiring point to point.',
+    body: 'The devkit is too wide for one breadboard, so it spans two, across the rails between them. I cut the rails off the top of the lower board and move them to its bottom edge, for the I²C bus. Jumper wires run to each part, in the usual colours. Pick Wired directly to see the same wiring point to point.',
     hint: 'Tap any wire or part to trace it.',
     layouts: ['breadboard'],
   },
   {
-    id: 'overview-proto2',
-    title: 'Proto2 carrier',
-    body: 'The devkit and parts plug into sockets, and the board’s copper does the wiring. The pins are the same as on the breadboard.',
-    hint: 'Tap any trace or part to follow it.',
-    layouts: ['proto2'],
+    id: 'overview-schematic',
+    title: 'Proto2 schematic',
+    body: 'The circuit behind the Proto2 carrier board, straight from its KiCad files. The pins are the same as on the breadboard. Tap it to zoom in.',
+    links: [{ href: 'https://github.com/open-aiq/hardware/tree/main/pcb/proto2', label: 'Proto2 files' }],
+    layouts: ['schematic'],
+  },
+  {
+    id: 'overview-pcb',
+    title: 'Proto2 board',
+    body: 'Single-sided and all through-hole, so you can solder it by hand. The devkit and parts plug into sockets, and the copper does the wiring. Copper shows the real traces; the others are 3D renders.',
+    links: [{ href: 'https://github.com/open-aiq/hardware/tree/main/pcb/proto2', label: 'Proto2 files' }],
+    layouts: ['pcb'],
   },
   {
     id: 'v5',
@@ -132,13 +140,12 @@ export const cards: Card[] = [
     tech: gpioLabel('pair'),
     body: 'Hold it for 3 s to start Bluetooth pairing. Like the others, it connects the pin to ground when pressed.',
     links: [{ href: '/device/ble/', label: 'BLE provisioning' }],
-    layouts: ['proto2'],
   },
   {
     id: 'devkit',
     title: 'ESP32-S3 devkit',
     tech: 'DevKitC-1',
-    body: 'Runs the firmware. Every signal the monitor uses is on one header, and the status LED shows the AQI colour (GPIO 48, or 38 on v1.1 boards).',
+    body: `Runs the firmware. Every signal the monitor uses is on one header, and the status LED shows the AQI colour (GPIO ${pins.ledA}, or ${pins.ledB} on v1.1 boards).`,
     links: [{ href: '/device/firmware/', label: 'Firmware' }],
   },
   {
@@ -167,27 +174,5 @@ export const cards: Card[] = [
     title: 'Breadboard',
     body: 'Two boards, because the devkit’s headers are 25.4 mm apart. It spans the seam, leaving four free holes below each signal pin. Holes in a short column of five are joined, so a wire there connects to that pin. The lower board’s top rails would sit under the devkit, so cut them off (a sharp knife through the backing works) and stick them along its bottom edge. That strip carries SCL and SDA; the long rails above it carry 3.3 V (+) and ground (−).',
     layouts: ['breadboard'],
-  },
-  {
-    id: 'proto2',
-    title: 'Proto2 board',
-    tech: 'rev I',
-    body: 'Single-sided and all through-hole, so you can solder it by hand. The traces here are simplified; the board files have the real routing.',
-    links: [{ href: 'https://github.com/open-aiq/hardware/tree/main/pcb/proto2', label: 'Proto2 files' }],
-    layouts: ['proto2'],
-  },
-  {
-    id: 'pullups-i2c',
-    title: 'R1, R2',
-    tech: '4.7 kΩ',
-    body: 'I²C pull-ups from SDA and SCL to 3.3 V. They’re built in, so your breakouts don’t need their own.',
-    layouts: ['proto2'],
-  },
-  {
-    id: 'caps',
-    title: 'C1–C4',
-    tech: 'capacitors',
-    body: '47 µF and 100 nF on 5 V, 10 µF and 100 nF on 3.3 V. They keep the supply steady for the sensor and the radio.',
-    layouts: ['proto2'],
   },
 ]

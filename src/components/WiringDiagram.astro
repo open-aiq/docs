@@ -2,15 +2,26 @@
 // How to wire the monitor, drawn like a tutorial rather than a schematic, in
 // realistic colours so it matches the parts on your desk.
 //
-// Two layouts share one set of cards. The breadboard build spans two boards,
-// because the DevKitC-1's headers are 25.4 mm apart, too wide for one; a
-// switch hides the boards and shows the same parts wired directly. The Proto2
-// view shows the carrier with simplified traces (not the real routing).
+// Three views share one set of cards:
+// - Breadboard, drawn here. The build spans two boards, because the
+//   DevKitC-1's headers are 25.4 mm apart, too wide for one; a switch hides
+//   the boards and shows the same parts wired directly. Its pins come from
+//   the device firmware's src/board.rs (src/data/pins.ts), so the drawing
+//   and the page's pin table follow the code.
+// - Schematic and PCB: the Proto2 board's real KiCad output, from the latest
+//   hardware release (src/data/board-images.ts). PCB has its own views:
+//   angle, top and bottom renders, and the copper.
+// Each view has a badge naming the release it came from, which links to that
+// release on the releases page.
 //
-// Every wire, trace and part is a button. Hovering, tapping or focusing one
-// highlights it, with the parts it touches, and shows its card below. Without
-// JavaScript both layouts and every card are listed. Pins come from
-// src/data/wiring.ts, so the drawing and the page's pin table agree.
+// Every wire and part is a button. Hovering, tapping or focusing one
+// highlights it, with the parts it touches, and opens its card beside it,
+// like the architecture diagram; a click keeps it open. The schematic and
+// board images open in a floating viewer with a zoom slider. Without
+// JavaScript every view and card is listed.
+import { boardImages, hardware, VIEWS, type View } from '../data/board-images'
+import { device } from '../data/pins'
+import WiringCard from './WiringCard.astro'
 import { cards, leftHeader, rightHeader, netPin, type Card, type Layout, type NetId } from '../data/wiring'
 
 type Pt = [number, number]
@@ -162,79 +173,18 @@ const blades = [0, 1, 2, 3, 4, 5, 6].map((i) => {
   return `M${p(9, 0)} Q${p(24, 0.5)} ${p(36, 1)}`
 })
 
-// ---------- Proto2 ----------
-// Positions follow the Proto2 board (hardware/pcb/proto2): OLED top-left with
-// the buttons under it, the PMS5003 bed in the middle, SHT30 below it and the
-// devkit on the right with its USB at the bottom.
-const LX = 693
-const py = (name: string) => f(50 + leftHeader.indexOf(name) * 15.7)
-const pn = (net: NetId) => py(netPin[net])
-// J1's four pins, bottom to top: VCC, GND, then the sensor's RX and TX.
-// (The board reads TX RX VCC GND; slots keep the traces from crossing.)
-const j1 = (slot: number) => f(233 - (slot - 1) * 8.2)
-const hop = (y1: number, y2: number): Seg => curve(`M658,${y1} C676,${y1} 676,${y2} ${LX},${y2}`, [658, y1], [LX, y2])
-const j2 = { y: 52, gnd: 174, v3: 190, scl: 206, sda: 222 }
-const j3 = { y: 378, v3: 350, gnd: 366, scl: 382, sda: 398 }
-const buttons: { id: NetId; x: number; label: string }[] = [
-  { id: 'left', x: 116, label: 'LEFT' },
-  { id: 'pair', x: 196, label: 'PAIR' },
-  { id: 'right', x: 276, label: 'RIGHT' },
-]
-
-const p2Nets: Net[] = [
-  {
-    id: 'gnd',
-    segs: [
-      ortho([[LX, py('GND')], [682, py('GND')], [682, 400], [92, 400], [92, 62], [j2.gnd, 62], [j2.gnd, j2.y]]),
-      ortho([[658, j1(2)], [645, j1(2)], [645, 400]]),
-      ...buttons.map((b) => line(b.x - 13, 315, b.x - 13, 400)),
-      line(j3.gnd, j3.y, j3.gnd, 400),
-    ],
-  },
-  {
-    id: 'v3',
-    segs: [
-      ortho([[LX, py('3V3')], [680, py('3V3')], [680, 36], [76, 36], [76, 410], [j3.v3, 410], [j3.v3, j3.y]]),
-      line(j2.v3, 36, j2.v3, j2.y),
-    ],
-  },
-  { id: 'v5', segs: [ortho([[658, j1(1)], [676, j1(1)], [676, pn('v5')], [LX, pn('v5')]])] },
-  { id: 'rx', segs: [hop(j1(5), pn('rx'))] },
-  { id: 'tx', segs: [hop(j1(4), pn('tx'))] },
-  ...buttons.map((b, i): Net => ({
-    id: b.id,
-    segs: [ortho([[b.x + 13, 289], [b.x + 13, 266 + i * 8], [336 + i * 10, 266 + i * 8], [336 + i * 10, pn(b.id)], [LX, pn(b.id)]])],
-  })),
-  {
-    id: 'sda',
-    segs: [ortho([[j2.sda, j2.y], [j2.sda, pn('sda')], [LX, pn('sda')]]), line(j3.sda, j3.y, j3.sda, pn('sda'))],
-  },
-  {
-    id: 'scl',
-    segs: [ortho([[j2.scl, j2.y], [j2.scl, 44], [250, 44], [250, pn('scl')], [LX, pn('scl')]]), line(j3.scl, j3.y, j3.scl, pn('scl'))],
-  },
-]
-const p2Labels = [...new Set(p2Nets.map((n) => netPin[n.id]))]
-
 // ---------- Hit targets ----------
-const touches: Record<Layout, Partial<Record<NetId, string[]>>> = {
+const touches: Partial<Record<Layout, Partial<Record<NetId, string[]>>>> = {
   breadboard: {
     v5: ['devkit', 'pms'], v3: ['devkit', 'oled', 'sht'], gnd: ['devkit', 'pms', 'oled', 'sht', 'left', 'right'],
     sda: ['devkit', 'oled', 'sht'], scl: ['devkit', 'oled', 'sht'],
     tx: ['devkit', 'pms'], rx: ['devkit', 'pms'],
     left: ['devkit'], right: ['devkit'],
   },
-  proto2: {
-    v5: ['devkit', 'pms', 'caps'], v3: ['devkit', 'oled', 'sht', 'pullups-i2c', 'caps'],
-    gnd: ['devkit', 'pms', 'oled', 'sht', 'left', 'right', 'pair', 'caps'],
-    sda: ['devkit', 'oled', 'sht', 'pullups-i2c'], scl: ['devkit', 'oled', 'sht', 'pullups-i2c'],
-    tx: ['devkit', 'pms'], rx: ['devkit', 'pms'],
-    left: ['devkit'], right: ['devkit'], pair: ['devkit'],
-  },
 }
 // A net lights up the parts it touches, and a part lights up its nets.
 const related = (layout: Layout, id: string, part: boolean) => {
-  const t = touches[layout]
+  const t = touches[layout] ?? {}
   if (!part) return t[id as NetId] ?? []
   return Object.entries(t).filter(([, parts]) => parts!.includes(id)).map(([net]) => net)
 }
@@ -251,34 +201,91 @@ const hit = (
   tabindex: 0,
   'aria-label': byId[id].title,
   'aria-controls': `wd-card-${id}`,
-  'aria-pressed': 'false',
+  'aria-expanded': 'false',
 })
 const ends = (n: Net) => [...new Map(n.segs.flatMap((s) => [s.a, s.b]).map((p) => [p.join(','), p])).values()]
-const resistor = (x1: number, y1: number, x2: number, y2: number) => {
-  const vertical = x1 === x2
-  const cx = (x1 + x2) / 2
-  const cy = (y1 + y2) / 2
-  return { lead: `M${x1},${y1} L${x2},${y2}`, body: vertical ? { x: cx - 4.5, y: cy - 13, w: 9, h: 26 } : { x: cx - 13, y: cy - 4.5, w: 26, h: 9 }, cx, cy }
+const layoutCards = (c: Card) => (c.layouts ?? ['breadboard']).join(' ')
+const overviews = cards.filter((c) => c.id.startsWith('overview'))
+const details = cards.filter((c) => !c.id.startsWith('overview'))
+
+// The real board views, only those the hardware release has.
+const schematic = boardImages.schematic
+const pcbViews = (['iso', 'top', 'bottom', 'copper'] as View[]).flatMap((view) => {
+  const image = boardImages[view]
+  return image ? [{ view, label: VIEWS[view].label, image }] : []
+})
+const pcbAlt: Record<string, string> = {
+  iso: '3D render of the Proto2 board at an angle, with the devkit, OLED, PMS5003 bed, SHT30 and buttons',
+  top: '3D render of the Proto2 board from the top',
+  bottom: '3D render of the Proto2 board from the bottom, showing its single copper layer',
+  copper: 'The Proto2 board’s copper traces with its silkscreen and outline',
 }
-const r1 = resistor(468, 349, 528, 349)
-const r2 = resistor(468, 370, 528, 370)
-const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' ')
+const tabs = [
+  { layout: 'breadboard', label: 'Breadboard' },
+  ...(schematic ? [{ layout: 'schematic', label: 'Schematic' }] : []),
+  ...(pcbViews.length ? [{ layout: 'pcb', label: 'PCB' }] : []),
+]
+
+// Badges name the release each view comes from; the releases page highlights
+// it (the registry calls the device component "firmware").
+const badges = [
+  device
+    ? { layouts: 'breadboard', label: 'Device', version: device.version, href: `/releases/?highlight=firmware@${device.version}`, title: `Pins read from src/board.rs at device ${device.tag}` }
+    : { layouts: 'breadboard', label: 'Device', version: 'snapshot', href: '/releases/', title: 'GitHub was unreachable at build time, so these pins are a saved snapshot' },
+  ...(hardware
+    ? [{ layouts: 'schematic pcb', label: 'Hardware', version: hardware.version, href: `/releases/?highlight=hardware@${hardware.version}`, title: `Board files from hardware v${hardware.version}` }]
+    : []),
+]
 ---
+
 
 <figure class="wd oa-panel not-content" data-wiring>
   <div class="w-bar">
-    <div class="w-tabs" role="tablist" aria-label="Choose a build" hidden>
-      <button type="button" role="tab" id="wd-tab-breadboard" aria-controls="wd-scene-breadboard" aria-selected="true" data-layout="breadboard">Breadboard</button>
-      <button type="button" role="tab" id="wd-tab-proto2" aria-controls="wd-scene-proto2" aria-selected="false" tabindex="-1" data-layout="proto2">Proto2 board</button>
+    {
+      badges.map((b) => (
+        <a class="w-badge" href={b.href} title={b.title} data-layouts={b.layouts}>
+          {b.label} <span class="w-badge-version">{b.version}</span>
+        </a>
+      ))
+    }
+    <div class="w-bar-end">
+      <div class="w-tabs" role="tablist" aria-label="Choose a view" hidden>
+        {
+          tabs.map((t, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`wd-tab-${t.layout}`}
+              aria-controls={`wd-scene-${t.layout}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? undefined : -1}
+              data-layout={t.layout}
+            >
+              {t.label}
+            </button>
+          ))
+        }
+      </div>
+      <div class="w-views" role="group" aria-label="Breadboard view" data-layout="breadboard" hidden>
+        <button type="button" data-view="board" aria-pressed="true">Breadboard</button>
+        <button type="button" data-view="direct" aria-pressed="false">Wired directly</button>
+      </div>
+      {
+        pcbViews.length > 0 && (
+          <div class="w-views" role="group" aria-label="Board view" data-layout="pcb" hidden>
+            {pcbViews.map((v, i) => (
+              <button type="button" data-view={v.view} aria-pressed={i === 0 ? 'true' : 'false'}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )
+      }
     </div>
-    <button class="w-switch" type="button" aria-pressed="false" aria-controls="wd-scene-breadboard" hidden>
-      <span class="w-switch-track" aria-hidden="true"><span class="w-switch-dot"></span></span>
-      Hide breadboard
-    </button>
   </div>
 
   <div class="w-scene" id="wd-scene-breadboard" role="tabpanel" aria-labelledby="wd-tab-breadboard" data-layout="breadboard">
-    <p class="w-caption">Breadboard build</p>
+    <p class="w-scene-name">Breadboard build</p>
     <svg viewBox="-100 -24 812 844" role="group" aria-label="Breadboard wiring: tap a wire or a part for details">
       <defs>
         <!-- Crossing gaps only where wires cross, never over the parts. -->
@@ -423,149 +430,87 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
     </svg>
   </div>
 
-  <div class="w-scene" id="wd-scene-proto2" role="tabpanel" aria-labelledby="wd-tab-proto2" data-layout="proto2">
-    <p class="w-caption">Proto2 carrier</p>
-    <svg viewBox="24 0 912 436" role="group" aria-label="Proto2 wiring: tap a trace or a part for details">
-      <rect class="w-mat" x="24" y="0" width="912" height="436" rx="18" />
 
-      <!-- The board -->
-      <g {...hit('proto2', 'proto2', { base: true })}>
-        <rect class="w-board" x="40" y="30" width="878" height="390" rx="22" />
-        {[[63, 56], [894, 56], [63, 396], [894, 396]].map(([x, y]) => <circle class="w-hole-plated" cx={x} cy={y} r="8" />)}
-      </g>
+  {
+    schematic && (
+      <div class="w-scene" id="wd-scene-schematic" role="tabpanel" aria-labelledby="wd-tab-schematic" data-layout="schematic">
+        <p class="w-scene-name">Proto2 schematic</p>
+        <a class="w-sheet" href={schematic.href} data-zoom data-title="Proto2 schematic" aria-label="Zoom into the Proto2 schematic">
+          <img
+            src={schematic.href}
+            width={schematic.width}
+            height={schematic.height}
+            alt="Proto2 schematic: the ESP32-S3 devkit with the OLED and SHT30 on I²C, the PMS5003 on UART, three buttons, pull-ups and decoupling capacitors"
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="w-zoom-hint" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3M5 7h4M7 5v4" /></svg>
+            Zoom
+          </span>
+        </a>
+      </div>
+    )
+  }
 
-      <!-- OLED area and its socket -->
-      <g {...hit('proto2', 'oled', { part: true })}>
-        <rect class="w-silk" x="84" y="40" width="224" height="217" rx="8" />
-        <rect class="w-ghost" x="108" y="84" width="176" height="128" rx="10" />
-        <rect class="w-header" x="164" y="46" width="68" height="12" rx="3" />
-        {[j2.gnd, j2.v3, j2.scl, j2.sda].map((x) => <circle class="w-pad" cx={x} cy={j2.y} r="3.6" />)}
-        <text class="w-label is-small is-board" x={j2.gnd} y="74">GND</text>
-        <text class="w-label is-small is-board" x={j2.v3} y="74">VCC</text>
-        <text class="w-label is-small is-board" x={j2.scl} y="74">SCL</text>
-        <text class="w-label is-small is-board is-start" x={j2.sda + 4} y="74">SDA</text>
-      </g>
-
-      <!-- PMS5003 bed and J1 -->
-      <g {...hit('proto2', 'pms', { part: true })}>
-        <rect class="w-silk" x="321" y="40" width="309" height="236" rx="8" />
-        <circle class="w-ghost" cx="420" cy="158" r="54" />
-        <rect class="w-ghost" x="500" y="96" width="96" height="124" rx="10" />
-        <rect class="w-header" x="652" y="193" width="13" height="47" rx="3" />
-        {[1, 2, 4, 5].map((n) => <rect class="w-pad" x="655" y={j1(n) - 2.6} width="6" height="5.2" rx="1" />)}
-      </g>
-
-      <!-- SHT30 sockets -->
-      <g {...hit('proto2', 'sht', { part: true })}>
-        <rect class="w-silk is-solid" x="332" y="330" width="80" height="58" rx="4" />
-        {[j3.gnd, j3.scl].map((x) => <circle class="w-pad" cx={x} cy="340" r="3.6" />)}
-        {[j3.v3, j3.gnd, j3.scl, j3.sda].map((x) => <circle class="w-pad" cx={x} cy={j3.y} r="3.6" />)}
-      </g>
-
-      <!-- Buttons -->
-      {
-        buttons.map((b) => (
-          <g {...hit('proto2', b.id, { part: true })}>
-            {[[-13, -13], [13, -13], [-13, 13], [13, 13]].map(([dx, dy]) => <circle class="w-pad" cx={b.x + dx} cy={302 + dy} r="3.6" />)}
-            <rect class="w-btn" x={b.x - 11} y="291" width="22" height="22" rx="3" />
-            <circle class="w-cap" cx={b.x} cy="302" r="7" />
-            <text class="w-label is-small is-board" x={b.x + 3} y="334">{b.label}</text>
-          </g>
-        ))
-      }
-
-      <!-- Devkit in its sockets, antenna over the top edge -->
-      <g {...hit('proto2', 'devkit', { part: true })}>
-        <rect class="w-pcb" x="681" y="30" width="181" height="374" rx="8" />
-        <rect class="w-pcb" x="722" y="6" width="100" height="40" rx="5" />
-        <path class="w-antenna" d="M732,12 h80 v6 h-72 v6 h72" />
-        <rect class="w-can" x="728" y="32" width="88" height="56" rx="4" />
-        <rect class="w-usb" x="726" y="396" width="24" height="18" rx="5" />
-        <rect class="w-usb" x="794" y="396" width="24" height="18" rx="5" />
-        <circle class="w-led-halo" cx="800" cy="340" r="7" />
-        <circle class="w-led" cx="800" cy="340" r="3.5" />
-        {leftHeader.map((name) => <rect class="w-pin" x={LX - 3} y={py(name) - 3} width="6" height="6" rx="1" />)}
-        {rightHeader.map((_, i) => <rect class="w-pin" x="847" y={f(50 + i * 15.7) - 3} width="6" height="6" rx="1" />)}
-        {p2Labels.map((name) => <text class="w-label is-pcb is-start" x={LX + 9} y={py(name) + 3.3}>{name}</text>)}
-      </g>
-
-      <!-- Traces -->
-      {
-        p2Nets.map((n) => (
-          <g {...hit('proto2', n.id)} style={`--c: var(--w-${tone[n.id]})`}>
-            {n.segs.map((s) => <path class="w-target" d={s.d} />)}
-            {n.segs.map((s) => <path class="w-halo" d={s.d} />)}
-            {n.segs.map((s) => <path class="w-glow is-trace" d={s.d} />)}
-            {n.segs.map((s) => <path class="w-trace" d={s.d} />)}
-            {ends(n).map(([x, y]) => <circle class="w-plug is-trace" cx={x} cy={y} r="2.6" />)}
-          </g>
-        ))
-      }
-
-      <!-- Passives -->
-      <g {...hit('proto2', 'pullups-i2c', { part: true })}>
-        {[r1, r2].map((r) => (
-          <g>
-            <path class="w-lead" d={r.lead} />
-            <rect class="w-res" x={r.body.x} y={r.body.y} width={r.body.w} height={r.body.h} rx="4" />
-            <path class="w-band" d={`M${r.cx - 6},${r.cy - 4.5} v9 M${r.cx},${r.cy - 4.5} v9`} />
-          </g>
+  {
+    pcbViews.length > 0 && (
+      <div class="w-scene" id="wd-scene-pcb" role="tabpanel" aria-labelledby="wd-tab-pcb" data-layout="pcb">
+        <p class="w-scene-name">Proto2 board</p>
+        {pcbViews.map((v) => (
+          <a
+            class={`w-sheet is-${v.view}`}
+            href={v.image.href}
+            data-view={v.view}
+            data-zoom
+            data-title={`Proto2 board · ${v.label}`}
+            aria-label={`Zoom into the Proto2 board, ${v.label.toLowerCase()} view`}
+          >
+            <img src={v.image.href} width={v.image.width} height={v.image.height} alt={pcbAlt[v.view]} loading="lazy" decoding="async" />
+            <span class="w-zoom-hint" aria-hidden="true">
+              <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3M5 7h4M7 5v4" /></svg>
+              Zoom
+            </span>
+          </a>
         ))}
-      </g>
-      <g {...hit('proto2', 'caps', { part: true })}>
-        <ellipse class="w-ceramic" cx="496" cy="289" rx="10" ry="5.5" />
-        <circle class="w-elec" cx="498" cy="320" r="9" />
-        <path class="w-elec-mark" d="M492,320 h12" />
-        <ellipse class="w-ceramic" cx="584" cy="392" rx="10" ry="5.5" />
-        <circle class="w-elec" cx="634" cy="378" r="15" />
-        <path class="w-elec-mark" d="M624,378 h20" />
-      </g>
-    </svg>
+      </div>
+    )
+  }
+
+  <!-- The view's overview, always under the drawing. -->
+  <figcaption class="w-caption">
+    {overviews.map((card) => <WiringCard card={card} layouts={layoutCards(card)} />)}
+  </figcaption>
+
+  <!-- Part cards: listed without JavaScript; with it, one floats beside its part. -->
+  <div class="w-panel">
+    {details.map((card) => <WiringCard card={card} layouts={layoutCards(card)} />)}
   </div>
 
-  <div class="w-panel" aria-live="polite">
-    {
-      cards.map((card) => (
-        <section
-          class={`w-card${card.id.startsWith('overview') ? ' is-overview' : ''}${card.id === 'overview-breadboard' ? ' is-active' : ''}`}
-          id={`wd-card-${card.id}`}
-          data-id={card.id}
-          data-layouts={layoutCards(card)}
-        >
-          <header>
-            <h3>{card.title}</h3>
-            {card.tech && <span class="w-tech">{card.tech}</span>}
-          </header>
-          <p>
-            {card.body}
-            {card.hint && <span class={card.id.startsWith('overview') ? 'w-hint is-js' : 'w-hint'}> {card.hint}</span>}
-          </p>
-          {card.chips && (
-            <ul class="w-chips">
-              {card.chips.map((chip) => (
-                <li>
-                  <code>{chip}</code>
-                </li>
-              ))}
-            </ul>
-          )}
-          {card.links && (
-            <p class="w-links">
-              {card.links.map((link) => (
-                <a href={link.href}>
-                  {link.label}
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M3 8h10M9 4l4 4-4 4" />
-                  </svg>
-                </a>
-              ))}
-            </p>
-          )}
-        </section>
-      ))
-    }
-  </div>
-  <button class="w-toggle" type="button" aria-expanded="false" hidden>Show all details</button>
+  <!-- A floating window for the schematic and board images, with zoom. -->
+  <dialog class="w-viewer" aria-labelledby="wd-viewer-title">
+    <div class="w-viewer-bar">
+      <h3 id="wd-viewer-title"></h3>
+      <div class="w-zoom">
+        <button type="button" data-step="-1" aria-label="Zoom out">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>
+        </button>
+        <input type="range" min="50" max="600" step="10" value="100" aria-label="Zoom" />
+        <button type="button" data-step="1" aria-label="Zoom in">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8M8 4v8" /></svg>
+        </button>
+        <output>100%</output>
+        <button type="button" class="w-fit">Fit</button>
+      </div>
+      <a class="w-viewer-file" href="#" download>Download</a>
+      <button type="button" class="w-viewer-close" aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+      </button>
+    </div>
+    <div class="w-viewer-stage" tabindex="0" aria-label="Image: drag to move around, Ctrl and scroll to zoom">
+      <img alt="" draggable="false" />
+    </div>
+  </dialog>
 </figure>
 
 <script>
@@ -592,8 +537,6 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
     --w-oled: #1f4f99;
     --w-sht: #5b3d8b;
     --w-adapter: #24603a;
-    --w-board: #1d5b3a;
-    --w-silk-ink: #eef4ef;
     --w-shadow: rgb(0 0 0 / 0.14);
     --w-glow-warm: #f2c46d;
 
@@ -621,92 +564,104 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
     --w-bb: #e6e4de;
   }
 
-  /* Tabs and the breadboard switch */
+  /* The release badge on the left; on the right, the tabs with the view's
+     own buttons stacked under them. */
   .w-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 0.75rem;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0.85rem;
   }
-  .w-tabs {
+  .w-bar-end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+  .w-badge {
     display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.95rem;
+    border: 1px solid color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--sl-color-accent) 12%, var(--sl-color-bg));
+    box-shadow: var(--oa-shadow-rest);
+    transition: transform 0.4s var(--w-ease), box-shadow 0.4s var(--w-ease);
+  }
+  .w-badge:hover { transform: translateY(-1px); box-shadow: var(--oa-shadow-lift); }
+  .w-badge:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .w-badge-version {
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-family: var(--sl-font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--sl-color-bg);
+    background: var(--sl-color-accent);
+  }
+  .wd.is-ready .w-badge.is-other { display: none; }
+
+  /* Tabs and the view buttons share one pill style; tabs sit in a track. */
+  .w-tabs,
+  .w-views {
+    display: inline-flex;
+    flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.25rem;
     border: 1px solid var(--w-line);
     border-radius: 999px;
     background: var(--sl-color-bg);
   }
+  .w-views { border-style: dashed; background: transparent; }
   .w-tabs[hidden],
-  .w-switch[hidden] { display: none; }
-  .w-tabs button {
+  .w-views[hidden],
+  .wd.is-ready .w-views.is-other { display: none; }
+  .w-tabs button,
+  .w-views button {
     padding: 0.3rem 0.9rem;
     border: 0;
     border-radius: 999px;
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
+    line-height: 1.2;
     color: var(--sl-color-gray-2);
     background: transparent;
     cursor: pointer;
     transition: background 0.3s var(--w-ease), color 0.3s var(--w-ease);
   }
-  .w-tabs button[aria-selected='true'] {
+  .w-views button { padding-inline: 0.75rem; }
+  .w-tabs button[aria-selected='true'],
+  .w-views button[aria-pressed='true'] {
     color: var(--sl-color-text-accent);
     background: color-mix(in srgb, var(--sl-color-accent) 12%, transparent);
   }
-  .w-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.3rem 0.4rem;
-    border: 0;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--sl-color-gray-2);
-    background: transparent;
-    cursor: pointer;
-  }
-  .w-switch-track {
-    position: relative;
-    width: 2.1rem;
-    height: 1.2rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--sl-color-gray-4) 60%, transparent);
-    transition: background 0.3s var(--w-ease);
-  }
-  .w-switch-dot {
-    position: absolute;
-    top: 0.15rem;
-    left: 0.15rem;
-    width: 0.9rem;
-    height: 0.9rem;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-    transition: transform 0.3s var(--w-ease);
-  }
-  .w-switch[aria-pressed='true'] { color: var(--sl-color-text-accent); }
-  .w-switch[aria-pressed='true'] .w-switch-track { background: var(--sl-color-accent); }
-  .w-switch[aria-pressed='true'] .w-switch-dot { transform: translateX(0.9rem); }
+  .w-tabs button:hover,
+  .w-views button:hover { color: var(--sl-color-text-accent); }
   .w-tabs button:focus-visible,
-  .w-switch:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; border-radius: 999px; }
+  .w-views button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
 
   /* Scenes scroll sideways on narrow screens rather than shrinking too far. */
   .w-scene { overflow-x: auto; }
   .w-scene[hidden] { display: none; }
   .w-scene + .w-scene { margin-top: 1rem; }
   .wd.is-ready .w-scene + .w-scene { margin-top: 0; }
-  .w-caption {
+  .w-scene-name {
     margin: 0 0 0.5rem;
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--sl-color-gray-2);
   }
-  .wd.is-ready .w-caption { display: none; }
-  .w-scene svg {
+  .wd.is-ready .w-scene-name { display: none; }
+  .w-scene > svg {
     display: block;
     width: 100%;
     min-width: 520px;
@@ -715,6 +670,155 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
        scroll; the drawing scales down and centres inside. */
     max-height: min(calc(100svh - var(--sl-nav-height) - 13rem), 34rem);
   }
+
+  /* Schematic and PCB: the release's images on the desk mat. Each opens in
+     the viewer. */
+  .w-sheet {
+    position: relative;
+    display: block;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: var(--w-mat);
+    cursor: zoom-in;
+  }
+  .w-sheet + .w-sheet { margin-top: 0.75rem; }
+  .wd.is-ready .w-sheet[hidden] { display: none; }
+  .w-sheet img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(calc(100svh - var(--sl-nav-height) - 13rem), 34rem);
+    object-fit: contain;
+  }
+  .w-sheet.is-copper img { padding: 1rem; box-sizing: border-box; }
+  .w-sheet:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .w-zoom-hint {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem 0.2rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+    background: var(--sl-color-bg);
+    box-shadow: var(--oa-shadow-rest);
+    opacity: 0.85;
+    transition: opacity 0.3s var(--w-ease), transform 0.4s var(--w-ease);
+  }
+  .w-sheet:hover .w-zoom-hint,
+  .w-sheet:focus-visible .w-zoom-hint { opacity: 1; transform: translateY(-1px); }
+  .w-zoom-hint svg,
+  .w-zoom svg,
+  .w-viewer-close svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .w-zoom-hint svg { flex: none; width: 0.8rem; height: 0.8rem; }
+
+  /* The viewer: a floating window with a zoom slider. Starlight's reset zeroes
+     margins, so inset + auto margins centre it. */
+  .w-viewer {
+    position: fixed;
+    inset: 0;
+    width: min(76rem, calc(100vw - 2rem));
+    height: min(52rem, calc(100dvh - 2rem));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--w-line);
+    border-radius: 1.5rem;
+    overflow: hidden;
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg);
+    box-shadow: var(--oa-shadow-lift);
+  }
+  .w-viewer[open] { display: flex; flex-direction: column; animation: w-rise 0.35s var(--w-ease); }
+  .w-viewer::backdrop { background: color-mix(in srgb, var(--sl-color-black) 50%, transparent); }
+  .w-viewer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--w-line);
+  }
+  .w-viewer-bar h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--sl-color-white);
+  }
+  .w-zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-inline-start: auto;
+  }
+  .w-zoom input { width: clamp(6rem, 22vw, 14rem); accent-color: var(--sl-color-accent); }
+  .w-zoom output {
+    min-width: 3.2rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--sl-color-gray-2);
+    text-align: end;
+  }
+  .w-zoom button,
+  .w-viewer-close {
+    display: grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--w-line);
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+    background: none;
+    cursor: pointer;
+  }
+  .w-zoom button[data-step] { padding: 0; }
+  .w-zoom button:hover,
+  .w-viewer-close:hover { color: var(--sl-color-text-accent); background: color-mix(in srgb, var(--sl-color-accent) 10%, transparent); }
+  .w-viewer-file {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
+    text-underline-offset: 3px;
+  }
+  .w-viewer-close { padding: 0; }
+  .w-zoom button:focus-visible,
+  .w-viewer-close:focus-visible,
+  .w-viewer-file:focus-visible,
+  .w-viewer-stage:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .w-viewer-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: grid;
+    background: var(--w-mat);
+    cursor: grab;
+    touch-action: pan-x pan-y;
+  }
+  .w-viewer-stage.is-dragging { cursor: grabbing; }
+  /* Centred while it fits; scrolls from the top-left once zoomed in. */
+  .w-viewer-stage img {
+    display: block;
+    margin: auto;
+    max-width: none;
+    user-select: none;
+  }
+
   .w-scene.is-direct .w-bb-only,
   .w-scene:not(.is-direct) .w-direct-only,
   .w-scene:not(.is-direct) .is-direct-only { display: none; }
@@ -757,21 +861,6 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
   .w-cap { fill: #4a4a4a; stroke: #111; stroke-width: 1; }
   .w-leg { fill: #9aa0a6; }
 
-  /* Proto2 */
-  .w-board { fill: var(--w-board); stroke: #0f3a24; stroke-width: 2; }
-  .w-hole-plated { fill: var(--w-mat); stroke: var(--w-pin); stroke-width: 2.5; }
-  .w-silk { fill: none; stroke: color-mix(in srgb, var(--w-silk-ink) 70%, transparent); stroke-width: 1.5; stroke-dasharray: 5 5; }
-  .w-silk.is-solid { stroke-dasharray: none; }
-  .w-ghost { fill: color-mix(in srgb, #fff 5%, transparent); stroke: color-mix(in srgb, var(--w-silk-ink) 20%, transparent); stroke-width: 1.5; }
-  .w-header { fill: #111; }
-  .w-pad { fill: var(--w-pin); stroke: #8a6a22; stroke-width: 1; }
-  .w-lead { fill: none; stroke: #c4c8cc; stroke-width: 1.6; stroke-linecap: round; }
-  .w-res { fill: #e6cfa0; stroke: #a88a55; stroke-width: 1.2; }
-  .w-band { fill: none; stroke: #b5402f; stroke-width: 2; }
-  .w-ceramic { fill: #d7954f; stroke: #9f6a2f; stroke-width: 1.2; }
-  .w-elec { fill: #3b67b0; stroke: #234378; stroke-width: 1.2; }
-  .w-elec-mark { stroke: #e9eef3; stroke-width: 2; stroke-linecap: round; }
-
   /* Pin labels: small, only where wires land. */
   .w-label {
     font-family: var(--sl-font-mono, ui-monospace, monospace);
@@ -790,7 +879,6 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
   .w-label.is-end { text-anchor: end; }
   .w-label.is-pcb { fill: var(--w-pcb-ink); stroke: var(--w-pcb); }
   .w-label.is-mod { fill: #fff; stroke: none; }
-  .w-label.is-board { fill: var(--w-silk-ink); stroke: var(--w-board); }
   .w-label.is-sign { font-size: 13px; stroke: none; fill: #555; }
 
   /* Wires and traces */
@@ -802,13 +890,7 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
   .w-gap { fill: none; stroke: var(--w-mat); stroke-width: 11; stroke-linecap: butt; }
   .w-plug { fill: #2b2b2b; stroke: #9aa0a6; stroke-width: 1; }
   .w-join { fill: var(--c); stroke: color-mix(in srgb, var(--c) 62%, #000); stroke-width: 1.5; }
-  .w-halo { fill: none; stroke: var(--w-board); stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
-  /* Black ground needs a pale edge to show on the green board. */
-  [style*='--w-gnd'] .w-halo { stroke: color-mix(in srgb, #fff 60%, var(--w-board)); stroke-width: 5.6; }
-  .w-trace { fill: none; stroke: var(--c); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-  .w-plug.is-trace { fill: var(--c); stroke: var(--w-board); stroke-width: 1.2; }
   .w-glow { fill: none; stroke: color-mix(in srgb, var(--c) 45%, transparent); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 0.4s var(--w-ease); }
-  .w-glow.is-trace { stroke-width: 10; }
   /* Ground is black, so it glows in the accent colour instead. */
   [style*='--w-gnd'] .w-glow { stroke: color-mix(in srgb, var(--sl-color-accent) 45%, transparent); }
 
@@ -823,109 +905,38 @@ const layoutCards = (c: Card) => (c.layouts ?? ['breadboard', 'proto2']).join(' 
   .w-hit.is-active .w-glow { opacity: 1; animation: w-glow 4s ease-in-out infinite; }
   .w-hit:focus-visible { filter: drop-shadow(0 0 1.5px var(--sl-color-accent)) drop-shadow(0 0 1.5px var(--sl-color-accent)); }
 
-  /* Cards: all listed without JavaScript, one at a time with it. */
+  /* The view's overview sits under the drawing. Part cards are listed
+     compactly without JavaScript; with it, one floats beside its part, like
+     the architecture diagram's. (Card styles live in WiringCard.astro.) */
+  .wd { position: relative; }
+  .w-caption { margin-top: 0.85rem; }
+  .wd.is-ready .w-caption :global(.w-card.is-other) { display: none; }
   .w-panel {
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.5rem;
     margin-top: 0.75rem;
-  }
-  .wd.is-ready:not(.is-all) .w-card:not(.is-active),
-  .wd.is-ready .w-card.is-other,
-  .wd.is-all .w-card.is-overview { display: none; }
-  .wd.is-ready:not(.is-all) .w-panel { min-height: 9.5rem; }
-  .w-card {
-    padding: 1rem 1.15rem;
-    border: 1px solid var(--w-line);
-    border-radius: 1rem;
-    background: var(--sl-color-bg);
-    box-shadow: 0 1px 2px rgb(59 39 22 / 0.04);
-    animation: w-rise 0.5s var(--w-ease);
-  }
-  .w-card header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.6rem;
-  }
-  .w-card h3 {
-    margin: 0;
-    font-size: 1rem;
-    letter-spacing: -0.01em;
-    color: var(--sl-color-white);
-  }
-  .w-tech {
-    padding: 0.1rem 0.55rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--sl-color-text-accent);
-    background: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
-  }
-  .w-hint.is-js { display: none; }
-  .wd.is-ready .w-hint.is-js { display: inline; }
-  .w-card p {
-    margin: 0.4rem 0 0;
-    color: var(--sl-color-gray-2);
-  }
-  .w-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin: 0.6rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .w-chips code {
-    padding: 0.1rem 0.45rem;
-    border: 1px solid var(--w-line);
-    border-radius: 0.4rem;
-    font-size: 0.75rem;
-    background: var(--w-card);
-  }
-  .w-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-  }
-  .w-links a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--sl-color-text-accent);
-    text-decoration: none;
-  }
-  .w-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .w-links svg {
-    width: 0.85rem;
-    height: 0.85rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.4s var(--w-ease);
-  }
-  .w-links a:hover svg { transform: translateX(3px); }
-
-  .w-toggle {
-    display: block;
-    margin: 0.75rem auto 0;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--w-line);
-    border-radius: 999px;
-    font: inherit;
     font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--sl-color-text-accent);
-    background: transparent;
-    cursor: pointer;
+    line-height: 1.5;
   }
-  .w-toggle[hidden] { display: none; }
-  .w-toggle:hover { background: color-mix(in srgb, var(--sl-color-accent) 8%, transparent); }
-  .w-toggle:focus-visible,
-  .w-links a:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
+  .wd.is-ready .w-panel {
+    position: absolute;
+    z-index: 10;
+    left: 0;
+    top: 0;
+    display: none;
+    width: min(19rem, calc(100% - 1rem));
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .wd.is-ready .w-panel.is-open { display: block; }
+  .wd.is-ready .w-panel :global(.w-card:not(.is-active)) { display: none; }
+  .wd.is-ready .w-panel :global(.w-card) {
+    padding: 0.85rem 1rem;
+    border-color: color-mix(in srgb, var(--sl-color-accent) 30%, var(--w-line));
+    box-shadow: var(--oa-shadow-lift);
+  }
 
   /* Slow, gentle motion: the status LED breathes, and a traced net glows. */
   .w-led-halo { animation: w-glow 4s ease-in-out infinite; }
