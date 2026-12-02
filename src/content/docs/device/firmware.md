@@ -24,10 +24,9 @@ updates arrive [over the air](../ota/).
 
 ## Build from source
 
-You need the Xtensa Rust toolchain from
-[espup](https://github.com/esp-rs/espup) and
-[espflash](https://github.com/esp-rs/espflash). `rust-toolchain.toml` selects
-the `esp` toolchain.
+You only need [rustup](https://rustup.rs). `make init` installs the pinned
+Xtensa toolchain, `ldproxy` and `espflash`, and `rust-toolchain.toml` selects
+it.
 
 ```bash
 make help                            # every command
@@ -142,15 +141,8 @@ These values are compiled into the binary, so never share or release it.
 `WIPE_CONFIG_ON_BOOT=1` erases storage on every boot; use it only when you mean
 to reset.
 
-## Releases
-
-Maintainers run `make release version=<x.y.z> info="<label>"` on `main`. It
-checks the [version registry](../../releases/), runs `make ci`, builds both
-images for both OLED controllers, and pushes a `release/vX.Y.Z` branch with its
-tag and a draft release. Merging that branch's PR into `deploy` publishes the
-release and registers the sh1106 OTA image with the backend, so monitors are
-offered it. ssd1306 images are still registered by hand (one image per
-version). The shared steps are on [Releases and versions](../../releases/#making-a-release).
+Releases, including which images are registered with the backend, are on
+[Releases and versions](../../releases/#making-a-release).
 
 Stuck on a build or flash? Email me at
 [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com) and I'll help.
