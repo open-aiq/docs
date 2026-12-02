@@ -84,7 +84,8 @@
           { "version": "0.4.6", "info": "Proto2 rev H" },
           { "version": "0.4.7", "info": "Proto2 rev H" },
           { "version": "0.4.8", "info": "Proto2 rev I" },
-          { "version": "0.4.9", "info": "ci fix" }
+          { "version": "0.4.9", "info": "ci fix" },
+          { "version": "0.4.10", "info": "project workflow" }
         ]
       }
     },
