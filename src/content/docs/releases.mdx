@@ -26,6 +26,30 @@ ships by itself. A release is a branch:
 4. This site then adds the release with its label (`info`) to the registry,
    syncs the API reference for a backend release, and redeploys.
 
+A few rules keep this safe:
+
+- **Merge with "Create a merge commit".** The `release-guard` check on the PR
+  only passes for that.
+- **Closing the PR drops the release.** The tag stays, so the next release
+  takes a higher version.
+- **After shipping**, Actions merges `deploy` back into `main`
+  (`make cd:backmerge`) with `[skip ci]`.
+- **Try it first** with `DRY_RUN=1 make release ...`: it runs every step up to
+  the tag, then throws it away. `make release` needs an authenticated `gh` CLI.
+
+Each repository ships its own files, and rolls back its own way:
+
+| Repository | Release files | How it ships | Rolling back |
+| --- | --- | --- | --- |
+| backend | Server binaries for each platform, a linux/amd64 deploy bundle, the OpenAPI spec, `SHA256SUMS` | Render deploys the `deploy` branch by itself. The release writes `VERSION`, so the server reports it | Use Render's **Rollback** on an earlier deploy, then fix `main` and cut a new release |
+| frontend | `frontend-vX.Y.Z.tar.gz`, `prototype-web-vX.Y.Z.tar.gz`, `SHA256SUMS` | The Deploy workflow sends exactly that tarball to Firebase Hosting; it never rebuilds | Run **Deploy** with an older tag |
+| app | `open-aiq-vX.Y.Z.apk` (signed), `prototype-mobile-vX.Y.Z.tar.gz`, `SHA256SUMS` | The GitHub release is the delivery. The build number comes from the version (`1.2.3` → `10203`) | Cut a fixed release |
+| firmware | For each OLED controller, `airmonitor-<version>-<controller>-ota.bin` and `-full.bin` (flash at `0x0`), plus `SHA256SUMS` | The sh1106 OTA image is registered with the backend; ssd1306 images are registered by hand | Cut a fixed release. Monitors only install updates their owner approves |
+| hardware | Each board's Gerber zip, printable PDF, schematic and copper SVGs and renders, named `<board>-rev<X>-vX.Y.Z.*`, plus `SHA256SUMS` | The GitHub release is the delivery. Run `make export` and merge the outputs to `main` first; the release commit is empty | Cut a fixed release |
+
+For firmware, `CLEAN=1 make release ...` builds from scratch without your build
+cache. It's slow, but nothing cached can hide a problem.
+
 The registry lives in
 [`src/data/versions.json`](https://github.com/open-aiq/docs/blob/main/src/data/versions.json)
 and is published at [`/versions.json`](https://docs.air-iq.net/versions.json).
