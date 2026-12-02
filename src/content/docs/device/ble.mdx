@@ -85,6 +85,7 @@ secret stays private.
   id="ble"
   label="BLE lines"
   columns={['Line', 'Kind', 'What it means']}
+  searchIn={[0, 2]}
   rows={lines.map((line) => ({ group: line.kind, cells: ['`' + line.wire + '`', line.kind, line.meaning] }))}
 />
 

@@ -13,8 +13,11 @@ interface Props {
   label: string
   columns: string[]
   rows: Row[]
+  /** Column indexes the search box reads; every column by default. Leave out
+   *  a column that only repeats the chip (like "Kind"). */
+  searchIn?: number[]
 }
-const { id, label, columns, rows } = Astro.props
+const { id, label, columns, rows, searchIn = columns.map((_, i) => i) } = Astro.props
 const groups = [...new Set(rows.map((r) => r.group))]
 
 const escape = (text: string) =>
@@ -47,14 +50,15 @@ const render = (text: string) =>
       {
         rows.map((row) => (
           <tr data-group={row.group}>
-            {row.cells.map((cell) => (
-              <td set:html={render(cell)} />
+            {row.cells.map((cell, i) => (
+              <td data-search={searchIn.includes(i) ? '' : undefined} set:html={render(cell)} />
             ))}
           </tr>
         ))
       }
     </tbody>
   </table>
+  <p class="empty" data-empty hidden>No matches. Try fewer words, or pick All.</p>
 </div>
 
 <script>
@@ -64,6 +68,14 @@ const render = (text: string) =>
     const chips = [...root.querySelectorAll<HTMLButtonElement>('button[data-group]')]
     const rows = [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')]
     const count = root.querySelector<HTMLElement>('[data-count]')!
+    const empty = root.querySelector<HTMLElement>('[data-empty]')!
+    // The text the search box matches, per row: only the searchable cells.
+    const text = new Map(
+      rows.map((row) => [
+        row,
+        [...row.querySelectorAll('td[data-search]')].map((cell) => cell.textContent).join(' ').toLowerCase(),
+      ]),
+    )
     let group = ''
 
     const apply = () => {
@@ -71,12 +83,12 @@ const render = (text: string) =>
       let shown = 0
       for (const row of rows) {
         const visible =
-          (!group || row.dataset.group === group) &&
-          (!query || row.textContent!.toLowerCase().includes(query))
+          (!group || row.dataset.group === group) && (!query || text.get(row)!.includes(query))
         row.hidden = !visible
         if (visible) shown++
       }
       count.textContent = shown === rows.length ? `${rows.length} rows` : `${shown} of ${rows.length} rows`
+      empty.hidden = shown > 0
     }
 
     for (const chip of chips) {
@@ -132,6 +144,7 @@ const render = (text: string) =>
   .chips button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; }
   .count { margin: 0; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
   table { margin-top: 0.75rem; }
+  .empty { margin-top: 0.5rem; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
   td:first-child { white-space: nowrap; }
   .sr-only {
     position: absolute;
