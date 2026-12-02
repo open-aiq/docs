@@ -14,6 +14,7 @@ head:
 ---
 
 import Proto2Welcome from '../../components/Proto2Welcome.astro';
+import { pins } from '../../data/pins';
 
 export const board = 'https://github.com/open-aiq/hardware/blob/main/pcb/proto2';
 export const renders = 'https://raw.githubusercontent.com/open-aiq/hardware/main/pcb/proto2/renders';
@@ -38,16 +39,16 @@ everything is through-hole, with unplated holes.
 | Ref | Part | Wiring |
 | --- | --- | --- |
 | J4, J5 | ESP32-S3-DevKitC-1, or a pin-compatible clone, on two 1×22 sockets 25.4 mm (1.0 in) apart: J4 takes devkit pins 1–22, J5 pins 23–44. The schematic shows the devkit itself as U1 | All signals are on the left header (J4). USB faces the bottom edge |
-| J1 | PMS5003 particulate sensor, through its 4-wire cable, on a 1×4 socket | `TX RX VCC GND` from left to right, the cable's order, printed on the board. TX and RX are the sensor's, so TX goes to the ESP's RX and RX to its TX. 5 V. SET and RESET aren't wired |
+| J1 | PMS5003 particulate sensor, through its 4-wire cable, on a 1×4 socket | `TX RX VCC GND` from left to right, the cable's order, printed on the board. TX and RX are the sensor's, so TX goes to GPIO {pins.rx} (ESP RX) and RX to GPIO {pins.tx} (ESP TX). 5 V. SET and RESET aren't wired |
 | J2 | 1.3 in SH1106 128×64 I2C OLED module, 4-pin socket | I2C, `GND VCC SCL SDA` from left to right, the order printed on the module's front. The module lies flat over the OLED box |
 | J3, J6 | SHT30 breakout with 6 pins, on a 1×4 socket (J3) and a 1×2 socket (J6) 10.16 mm apart | I2C on J3, `SDA SCL GND VIN` from left to right on the silkscreen. J6 holds the 2 pins on the far edge, opposite SCL and SDA, for support only |
-| SW1, SW2, SW3 | Right, left and pair buttons, 6 × 6 mm 4-leg tactile switches | Active-low |
-| R1, R2 | 4.7 kΩ I2C pull-ups | SDA and SCL to 3.3 V, under the OLED module |
+| SW1, SW2, SW3 | Right, left and pair buttons, 6 × 6 mm 4-leg tactile switches | GPIO {pins.right}, GPIO {pins.left} and GPIO {pins.pair}, active-low |
+| R1, R2 | 4.7 kΩ I2C pull-ups | SDA (GPIO {pins.sda}), SCL (GPIO {pins.scl}) to 3.3 V, under the OLED module |
 | C1–C4 | Bulk and decoupling capacitors | 47 µF + 100 nF on 5 V (C1, C2) and 10 µF + 100 nF on 3.3 V (C3, C4). All four lie flat under the devkit, in the middle of the space between its sockets |
 
-The GPIO for each signal is on the [pin map](/device/hardware/), read from the
-firmware's `src/board.rs`. Flash firmware with the matching `board.rs` before
-you plug a devkit in.
+The GPIOs come from the firmware's `src/board.rs`, the same source as the
+[pin map](/device/hardware/). Flash firmware with the matching `board.rs`
+before you plug a devkit in.
 
 ### Print it
 
@@ -125,7 +126,8 @@ A few quick checks before you trust the readings:
    path, can pull the 5V pin below what your charger supplies.
 3. **Read the serial log.** The I2C scan at boot should find `0x3C` (OLED) and
    `0x44` (SHT30).
-4. **Look at the screen.** It should read upright with the pins at the top.
+4. **Look at the screen.** It should read upright with the pins at the top. If
+   it shows upside down, the firmware's display setup notes how to flip it.
 5. **Watch the status LED on the devkit.** It lights on both v1.0 and v1.1
    boards; [the status LED](/device/status-led/) explains what it shows.
 
