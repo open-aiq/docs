@@ -66,10 +66,10 @@ export const lines: BleLine[] = [
   { kind: 'Reply', wire: 'OK: ota check', meaning: 'Answers `OTA:CHECK` before the check starts.' },
   { kind: 'Reply', wire: 'OK: password set', meaning: 'Answers `PASS:<secret>` without echoing it.' },
   { kind: 'Reply', wire: 'OK: device key set', meaning: 'Answers `DEVKEY:<key>` without echoing it.' },
-  { kind: 'Reply', wire: 'OK: <KEY> set to <value>', meaning: 'Answers the other setters.' },
+  { kind: 'Reply', wire: 'OK: <KEY> set to <value>', meaning: 'Built by `ok_set()`: the answer to a setter.' },
   { kind: 'Reply', wire: 'OTA:NONE', meaning: 'No update to install, a new image is still being verified, or the job was cancelled.' },
   { kind: 'Reply', wire: 'OTA:FAILED', meaning: 'WiFi is down, the check failed, or the install failed.' },
-  { kind: 'Reply', wire: 'OTA:STARTING <version>', meaning: 'An update is installing.' },
+  { kind: 'Reply', wire: 'OTA:STARTING', meaning: 'An update is installing. Followed by a space and its version.' },
 
   // Field keys, sent as `<KEY>:<value>`.
   { kind: 'Field', wire: 'FW', meaning: 'Firmware version.' },
@@ -95,6 +95,8 @@ export const lines: BleLine[] = [
   { kind: 'Value', wire: 'none', meaning: 'No upload yet.' },
   { kind: 'Value', wire: 'open', meaning: 'A network with no password.' },
   { kind: 'Value', wire: 'secured', meaning: 'A network with a password.' },
+  { kind: 'Value', wire: 'WIFI', meaning: '`SAVE_FAILED:WIFI`: saved, but WiFi didn\'t connect.' },
+  { kind: 'Value', wire: 'STORAGE', meaning: '`SAVE_FAILED:STORAGE`: nothing was saved.' },
 
   // Error codes, sent as `ERROR:<code>` (src/ble/wire/error.rs).
   { kind: 'Error', wire: 'ERROR:SCAN', meaning: '`SCAN` couldn\'t list networks. Sent between `SCAN_BEGIN` and `SCAN_END`.' },
