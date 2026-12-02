@@ -41,7 +41,8 @@
           { "version": "0.4.1", "info": "App-only keys" },
           { "version": "0.4.2", "info": "Delete account" },
           { "version": "0.4.3", "info": "Rate limits" },
-          { "version": "0.4.4", "info": "ci updated" }
+          { "version": "0.4.4", "info": "ci updated" },
+          { "version": "0.4.5", "info": "version route" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
