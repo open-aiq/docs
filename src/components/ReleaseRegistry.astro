@@ -11,18 +11,15 @@
 // Exact versions come from the registry's `releases` and from the GitHub API at
 // build time, so a docs rebuild picks up new releases (without a label until
 // one is added). If GitHub is unreachable the page still builds.
+//
+// A version only counts as released once its tag's commit is on the repo's
+// `deploy` branch, because merging into deploy is what ships it. Tags that
+// never got there (a release PR closed unmerged, say) are listed in an
+// Unreleased card under the current family instead. A repo without a deploy
+// branch, or a build without GitHub, keeps every version in its family.
 import registry from '../data/versions.json'
-import { githubGet } from '../lib/github'
+import { isShipped, publishedReleases, type Release, unshippedTags } from '../lib/github-data'
 
-type Asset = { name: string; size: number; browser_download_url: string }
-type Release = {
-  tag_name: string
-  html_url: string
-  published_at: string
-  prerelease: boolean
-  draft: boolean
-  assets: Asset[]
-}
 type Component = { name: string; repo: string; links?: { label: string; url: string }[] }
 type Entry = { version: string; info?: string; tag?: string; date?: string }
 type Line = {
@@ -46,12 +43,7 @@ const components = registry.components as Record<string, Component>
 const lines = registry.lines as unknown as Line[]
 
 const githubReleases = new Map<string, Release[] | null>(
-  await Promise.all(
-    Object.entries(components).map(async ([key, component]) => {
-      const releases = await githubGet<Release[]>(`/repos/${component.repo}/releases?per_page=100`, 'releases', `${component.repo} releases`)
-      return [key, releases && releases.filter((release) => !release.draft)] as const
-    }),
-  ),
+  Object.entries(components).map(([key, component]) => [key, publishedReleases(component.repo)]),
 )
 
 const bare = (tag: string) => tag.replace(/^v/, '')
@@ -65,15 +57,39 @@ const newestFirst = (a: string, b: string) => {
 const size = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 
-// The version is already on the cell, so drop it from download names:
-// server-v0.4.0-linux-amd64 → server-linux-amd64.
-const shortName = (name: string, version: string) =>
-  name.replace(new RegExp(`[-_.]?v?${version.replace(/\./g, '\\.')}`), '') || name
+type Item = { version: string; tag: string; info?: string; date?: string; tagUrl: string; release?: Release }
 
-type Item = { version: string; info?: string; date?: string; tagUrl: string; release?: Release }
+// Tags known not to be on deploy (see lib/github-data.ts).
+const unmerged = (key: string, tag: string) => !isShipped(components[key].repo, tag)
 
-// The registry's entries plus any GitHub release in the same major.minor.
+// Tags that never reached deploy, newest first, for the Unreleased card.
+const unreleased = Object.fromEntries(
+  Object.keys(components).map((key) => {
+    const repo = components[key].repo
+    const releases = githubReleases.get(key) ?? []
+    const items = unshippedTags(repo)
+      .map((tag): Item => {
+        const release = releases.find((r) => r.tag_name === tag)
+        const entry = lines.flatMap((l) => l.releases?.[key] ?? []).find((e) => (e.tag ?? `v${e.version}`) === tag)
+        return {
+          version: bare(tag),
+          tag,
+          info: entry?.info,
+          date: release?.published_at.slice(0, 10),
+          release,
+          tagUrl: `https://github.com/${repo}/tree/${tag}`,
+        }
+      })
+      .sort((a, b) => newestFirst(a.version, b.version))
+    return [key, items]
+  }),
+)
+const UNRELEASED = 'unreleased'
+
+// The registry's entries plus any GitHub release in the same major.minor,
+// leaving out versions whose tag never reached deploy.
 function itemsFor(line: Line, key: string): Item[] | undefined {
+  if (line.status === UNRELEASED) return unreleased[key]?.length ? unreleased[key] : undefined
   const minor = line.components[key]
   if (!minor) return undefined
   const repo = components[key].repo
@@ -84,6 +100,7 @@ function itemsFor(line: Line, key: string): Item[] | undefined {
     const tag = entry.tag ?? release?.tag_name ?? `v${entry.version}`
     items.set(entry.version, {
       version: entry.version,
+      tag,
       info: entry.info,
       date: release?.published_at.slice(0, 10) ?? entry.date,
       release,
@@ -93,10 +110,12 @@ function itemsFor(line: Line, key: string): Item[] | undefined {
   for (const release of fromGitHub) {
     const version = bare(release.tag_name)
     if (!items.has(version)) {
-      items.set(version, { version, release, date: release.published_at.slice(0, 10), tagUrl: `https://github.com/${repo}/tree/${release.tag_name}` })
+      items.set(version, { version, tag: release.tag_name, release, date: release.published_at.slice(0, 10), tagUrl: `https://github.com/${repo}/tree/${release.tag_name}` })
     }
   }
-  return [...items.values()].sort((a, b) => newestFirst(a.version, b.version))
+  return [...items.values()]
+    .filter((item) => !unmerged(key, item.tag))
+    .sort((a, b) => newestFirst(a.version, b.version))
 }
 
 // Group lines into tables: 1.x and later by major, each 0.x line alone.
@@ -109,7 +128,20 @@ for (const line of [...lines].sort((a, b) => newestFirst(a.line, b.line))) {
   else tables.push({ title, id: `line-${title}`, lines: [line] })
 }
 
-const statusLabel: Record<string, string> = { current: 'Current', superseded: 'Earlier' }
+// The Unreleased card, right under the current family, when any tag never
+// reached deploy.
+if (Object.values(unreleased).some((items) => items.length)) {
+  const line: Line = {
+    line: 'Unreleased',
+    status: UNRELEASED,
+    notes: "Tagged, but never merged into deploy, so they didn't ship.",
+    components: Object.fromEntries(Object.keys(unreleased).filter((k) => unreleased[k].length).map((k) => [k, UNRELEASED])),
+  }
+  const current = tables.findIndex((t) => t.lines.some((l) => l.status === 'current'))
+  tables.splice(current + 1, 0, { title: 'Unreleased', id: 'unreleased', lines: [line] })
+}
+
+const statusLabel: Record<string, string> = { current: 'Current', superseded: 'Earlier', [UNRELEASED]: 'Not merged' }
 const friendlyDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
@@ -167,19 +199,34 @@ const peek = (line: Line) =>
                           <code>{line.line}</code>
                         </th>
                       )}
-                      {COLUMNS.map(({ key }) => {
+                      {COLUMNS.map(({ key, label }) => {
                         const items = itemsFor(line, key)
                         const component = components[key]
                         if (!items) return <td class="none" aria-label="Not part of this family">—</td>
                         return (
                           <td>
                             {items.length === 0 && <span class="muted">Not yet</span>}
-                            {items.map((item) => (
-                              <details class="version">
-                                <summary title={item.info}>
+                            {items.map((item) => {
+                              const dialogId = `release-${key}-${item.version}`.replace(/[^\w-]/g, '-')
+                              return (
+                              <div class="version" data-release={`${key}@${item.version}`}>
+                                <button type="button" class="version-button" data-dialog={dialogId} title={item.info} aria-haspopup="dialog">
                                   <code>{item.version}</code>
                                   {item.date && <time datetime={item.date}>{friendlyDate(item.date)}</time>}
-                                </summary>
+                                </button>
+                                <dialog id={dialogId} class="release-dialog" aria-labelledby={`${dialogId}-title`}>
+                                <div class="dialog-body">
+                                <header>
+                                  <div>
+                                    <h3 id={`${dialogId}-title`}>
+                                      {label} <code>{item.version}</code>
+                                    </h3>
+                                    {item.date && <time datetime={item.date}>{friendlyDate(item.date)}</time>}
+                                  </div>
+                                  <button type="button" class="close" data-close aria-label="Close">
+                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+                                  </button>
+                                </header>
                                 <div class="detail">
                                   {item.info && <p class="info">{item.info}</p>}
                                   {item.release ? (
@@ -192,7 +239,7 @@ const peek = (line: Line) =>
                                         <ul>
                                           {item.release.assets.map((asset) => (
                                             <li>
-                                              <a href={asset.browser_download_url} title={asset.name}>{shortName(asset.name, item.version)}</a>
+                                              <a href={asset.browser_download_url}>{asset.name}</a>
                                               <span class="muted">{size(asset.size)}</span>
                                             </li>
                                           ))}
@@ -209,8 +256,11 @@ const peek = (line: Line) =>
                                     </p>
                                   )}
                                 </div>
-                              </details>
-                            ))}
+                                </div>
+                                </dialog>
+                              </div>
+                              )
+                            })}
                             {line.status === 'current' &&
                               (component.links ?? []).map((link) => (
                                 <a class="cell-link" href={link.url}>
@@ -342,37 +392,118 @@ const peek = (line: Line) =>
     color: var(--sl-color-white);
   }
 
-  /* Versions stack in a cell; each opens for notes and downloads. */
+  /* Versions stack in a cell; each opens a dialog with notes and downloads. */
   .version + .version { margin-top: 0.35rem; }
-  .version > summary {
+  .version-button {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 0.1rem;
-    width: fit-content;
-    list-style: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: start;
     cursor: pointer;
     border-radius: 0.4rem;
   }
-  .version > summary::-webkit-details-marker { display: none; }
-  .version > summary:hover code,
-  .version[open] > summary code { background: color-mix(in srgb, var(--sl-color-accent) 16%, transparent); }
-  .version > summary:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
-  .version time {
+  .version-button:hover code { background: color-mix(in srgb, var(--sl-color-accent) 16%, transparent); }
+  /* The release a reader followed a link to (?highlight=<component>@<version>). */
+  .version.is-highlighted {
+    margin-inline: -0.45rem;
+    padding: 0.3rem 0.45rem;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+    animation: rr-glow 3.5s ease-in-out infinite;
+  }
+  .version.is-highlighted code { color: var(--sl-color-bg); background: var(--sl-color-accent); }
+  @keyframes rr-glow {
+    0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sl-color-accent) 55%, transparent); }
+    50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sl-color-accent) 25%, transparent); }
+  }
+  .version-button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .release-registry time {
     font-size: var(--sl-text-2xs);
     color: var(--sl-color-gray-3);
     font-variant-numeric: tabular-nums;
   }
-  .detail {
-    margin: 0.35rem 0 0.25rem;
-    padding-inline-start: 0.6rem;
-    border-inline-start: 2px solid color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+
+  .release-dialog {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    /* Starlight's reset zeroes margins; auto + inset centers the modal. */
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--rr-line);
+    border-radius: 1.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    box-shadow: var(--oa-shadow-rest);
+    font-size: var(--sl-text-sm);
+  }
+  .release-dialog::backdrop {
+    background: color-mix(in srgb, var(--sl-color-black) 45%, transparent);
+  }
+  .dialog-body { padding: 1.25rem 1.4rem 1.4rem; }
+  .release-dialog[open] { animation: rr-rise 0.35s var(--rr-ease); }
+  @keyframes rr-rise {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+  .release-dialog header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .release-dialog h3 {
+    margin: 0;
+    font-size: var(--sl-text-lg);
+    font-weight: 700;
+    color: var(--sl-color-white);
+  }
+  .close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--rr-line);
+    border-radius: 999px;
+    background: none;
+    cursor: pointer;
+  }
+  .close:hover { background: color-mix(in srgb, var(--sl-color-accent) 12%, transparent); }
+  .close:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .close svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    fill: none;
+    stroke: var(--sl-color-gray-2);
+    stroke-width: 1.8;
+    stroke-linecap: round;
   }
   .detail p,
-  .detail ul { margin: 0.2rem 0 0; }
-  .detail ul { display: grid; gap: 0.15rem; padding: 0; list-style: none; }
-  .detail li { display: flex; gap: 0.5rem; min-width: 0; }
-  .detail li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail ul { margin: 0.5rem 0 0; }
+  .detail ul {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rr-line);
+    padding-top: 0.5rem;
+  }
+  .detail li {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+    padding: 0.3rem 0;
+  }
+  .detail li a { min-width: 0; overflow-wrap: anywhere; }
   .detail li .muted { flex: none; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
   .detail .info { color: var(--sl-color-white); font-weight: 600; }
   .release-registry a { color: var(--sl-color-text-accent); text-underline-offset: 3px; }
@@ -388,6 +519,35 @@ const peek = (line: Line) =>
   .cell-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .release-registry * { transition: none !important; }
+    .release-registry * { transition: none !important; animation: none !important; }
   }
 </style>
+
+<script>
+  // Version buttons open their release dialog; the close button or a click on
+  // the backdrop shuts it. Esc is handled by <dialog> itself.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.release-registry [data-dialog]')) {
+    const dialog = document.getElementById(button.dataset.dialog!) as HTMLDialogElement | null
+    if (!dialog) continue
+    button.addEventListener('click', () => dialog.showModal())
+    dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close()
+    })
+  }
+
+  // Links like /releases/?highlight=hardware@0.4.8 (from the hardware page's
+  // badges) open that release's family and mark it until the reader leaves.
+  const wanted = new URLSearchParams(location.search).get('highlight')
+  if (wanted) {
+    const cell = [...document.querySelectorAll<HTMLElement>('.release-registry [data-release]')].find(
+      (el) => el.dataset.release === wanted,
+    )
+    if (cell) {
+      const family = cell.closest('details')
+      if (family) family.open = true
+      cell.classList.add('is-highlighted')
+      cell.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+  }
+</script>
