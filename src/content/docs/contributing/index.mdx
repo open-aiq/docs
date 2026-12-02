@@ -161,16 +161,17 @@ There's no local dev server against a backend: the production Clerk key only
 works on the deployed domain. Use `make review`; everything else is tested
 live after deploy.
 
-- The review panel switches scenarios: mixed, empty, offline, no-data, error,
-  loading and signed-out. Rename a monitor to `422` to see the name error. Its
+- The review panel switches scenarios: Mixed data, No monitors, All offline,
+  No readings yet, Server error, Always loading and Signed out. Rename a monitor to `422` to see the name error. Its
   **Playground** mirrors the [visual playground](./visual-playground/).
 - `make test` renders every page with the mocks, and fails if the mocks in
   `src/review/` miss something the app imports from `@/lib/api` or
   `@clerk/react`.
 - Use the shared tokens and the surface utilities in `src/index.css`, not
   hard-coded colors. Add shadcn primitives with `npx shadcn@latest add <name>`.
-- To try a real backend, set `VITE_API_URL` and the Clerk key in
-  `.env.production`, then `make deploy`.
+- `make deploy` sends your checkout straight to the live dashboard. It's for
+  maintainers only and needs a signed-in Firebase CLI. Releases deploy
+  through Actions.
 
 <details>
 <summary>Set up Clerk</summary>
@@ -180,7 +181,9 @@ In the Clerk dashboard:
 1. Enable Google, GitHub and email/password sign-in.
 2. Require email verification, and enable password reset.
 3. Register the production origins and redirect URLs.
-4. Add the same origins to the backend's `CLERK_AUTHORIZED_PARTIES`.
+4. Enable the Native API, which the app signs in through.
+5. Add the same origins to the backend's `CLERK_AUTHORIZED_PARTIES` and
+   `CORS_ALLOWED_ORIGINS`.
 
 </details>
 
@@ -216,7 +219,7 @@ make gallery   # the shared screens with mock data; a simulator is fine
   `src/ble/wire/`. The tests use an in-memory monitor, so no hardware needed.
 - Release builds need an upload key: run `make keystore`, then fill
   `android/key.properties` from the example. Back the key up.
-- FlutterBluePlus 2.x needs a paid commercial licence for for-profit use. The
+- FlutterBluePlus 2.x needs a paid commercial license for for-profit use. The
   app's choice is `AppConfig.bleLicense` in `lib/config.dart`.
 
 <details>
@@ -281,14 +284,15 @@ make export BOARD=proto2  # PDFs, Gerbers, BOMs and renders
   *Update footprints from library* keeps the changes.
 - Outputs come from `<board>.kicad_jobset` (*File → Jobsets*). `make export`
   runs the same jobset and adds the rest. It needs `typst`, `zip`, `python3`,
-  and `qpdf` or Python's `pypdf`. It stops on any ERC or DRC message and puts
-  the previous outputs back.
+  and `qpdf` or Python's `pypdf`. It stops on any ERC or DRC message, warnings
+  included, and puts the previous outputs back. `make checks` writes its
+  reports to `pcb/<board>/checks/`.
 - Commit KiCad edits and the regenerated outputs together, so the fab files
   always match the design.
 - Changed a part? Update its hand assembly guide
   (`proto2-guide.typ`) and rationale (`proto2-rationale.typ`) too; `make export` rebuilds their PDFs.
-- Moved a pin? Also update `src/board.rs` in the device repository and
-  `src/data/wiring.ts` here, which draws the [hardware page](../device/hardware/).
+- Moved a pin? Also update `src/board.rs` in the device repository. The
+  [hardware page](../device/hardware/) reads its pins from there.
 
 <details>
 <summary>Board libraries</summary>
