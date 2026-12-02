@@ -51,7 +51,8 @@
           { "version": "0.4.3", "info": "Account page" },
           { "version": "0.4.4", "info": "Social card" },
           { "version": "0.4.5", "info": "Accessibility" },
-          { "version": "0.4.6", "info": "map fix" }
+          { "version": "0.4.6", "info": "map fix" },
+          { "version": "0.4.7", "info": "version route" }
         ],
         "firmware": [
           { "version": "0.4.0", "info": "Proto2 pins" },
