@@ -82,7 +82,8 @@ feat(release): cut releases on release branches
 <TabItem label="Backend">
 
 The API, in Go with Gin and Ent on PostgreSQL. You'll need **Go** and
-**Podman** (Docker works too: add `ENGINE=docker` to the `db:*` targets).
+**Podman** (Docker works too: add `ENGINE=docker` to any target that starts a
+container, such as `db:*`, `migration:gen` and `db:seed`).
 
 ```bash
 cp .env.example .env   # every value is required
@@ -95,8 +96,8 @@ make dev               # live reload on :8080
 - The server won't start until every `.env` value is set; it lists what's
   missing. Real environment variables win over `.env`.
 - The `db:*` targets change local data, so check before you run them.
-- The backend, dashboard and app share one Clerk instance. Add the deployed
-  dashboard's origin to `CLERK_AUTHORIZED_PARTIES` and `CORS_ALLOWED_ORIGINS`.
+- The backend, dashboard and app share one Clerk instance. Its setup is in the
+  Dashboard tab.
 
 <details>
 <summary>How the code is laid out</summary>
@@ -114,8 +115,12 @@ make dev               # live reload on :8080
   `internal/platform/problem/kinds.go`, violation codes in `violations.go`
   next to it, and device headers in `internal/platform/middleware/headers.go`.
 - `internal/server/routes_test.go` pins every route and the guard in front of
-  it. `internal/arch_test.go` checks that only `repository*.go` imports Ent or
-  the database.
+  it.
+- `internal/arch_test.go` checks that only `repository*.go` imports Ent or the
+  database. Three services still do (`device`, `devicelog` and `firmware`),
+  and they're listed by name; the list can only shrink.
+  `TestHandlersDontReachRepositories` stops handlers reaching the repository
+  or database through fields.
 
 </details>
 
@@ -126,6 +131,8 @@ make dev               # live reload on :8080
 2. Run `make orm:gen`. CI fails if the generated code is stale.
 3. Run `make migration:gen name=<description>`. Atlas starts a scratch
    PostgreSQL container, so Podman (or Docker) must be running.
+4. Run `make migration:apply` to apply it locally. Ask before running it
+   against a real database.
 
 Migrations apply when the server's Docker image starts, so a release migrates
 the live database on its own. `make build` regenerates Ent and Swagger for
