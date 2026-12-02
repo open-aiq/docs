@@ -17,8 +17,10 @@
 // never got there (a release PR closed unmerged, say) are listed in an
 // Unreleased card under the current family instead. A repo without a deploy
 // branch, or a build without GitHub, keeps every version in its family.
+// An unreleased tag is outdated once a newer version has shipped (deploy never
+// goes back); otherwise its dialog links to the release PR to merge.
 import registry from '../data/versions.json'
-import { isShipped, publishedReleases, type Release, unshippedTags } from '../lib/github-data'
+import { isShipped, publishedReleases, type Release, releasePr, shippedTags, unshippedTags } from '../lib/github-data'
 
 type Component = { name: string; repo: string; links?: { label: string; url: string }[] }
 type Entry = { version: string; info?: string; tag?: string; date?: string }
@@ -57,7 +59,17 @@ const newestFirst = (a: string, b: string) => {
 const size = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 
-type Item = { version: string; tag: string; info?: string; date?: string; tagUrl: string; release?: Release }
+type Item = {
+  version: string
+  tag: string
+  info?: string
+  date?: string
+  tagUrl: string
+  release?: Release
+  // Unreleased only: a newer version has shipped, or where to merge this one.
+  outdated?: boolean
+  prUrl?: string
+}
 
 // Tags known not to be on deploy (see lib/github-data.ts).
 const unmerged = (key: string, tag: string) => !isShipped(components[key].repo, tag)
@@ -67,6 +79,7 @@ const unreleased = Object.fromEntries(
   Object.keys(components).map((key) => {
     const repo = components[key].repo
     const releases = githubReleases.get(key) ?? []
+    const shipped = shippedTags(repo).filter((tag) => /^v?\d+\.\d+/.test(tag))
     const items = unshippedTags(repo)
       .map((tag): Item => {
         const release = releases.find((r) => r.tag_name === tag)
@@ -78,6 +91,10 @@ const unreleased = Object.fromEntries(
           date: release?.published_at.slice(0, 10),
           release,
           tagUrl: `https://github.com/${repo}/tree/${tag}`,
+          outdated: shipped.some((s) => newestFirst(s, tag) < 0),
+          prUrl:
+            releasePr(repo, tag) ??
+            `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr head:release/${tag}`)}`,
         }
       })
       .sort((a, b) => newestFirst(a.version, b.version))
@@ -211,7 +228,10 @@ const peek = (line: Line) =>
                               return (
                               <div class="version" data-release={`${key}@${item.version}`}>
                                 <button type="button" class="version-button" data-dialog={dialogId} title={item.info} aria-haspopup="dialog">
-                                  <code>{item.version}</code>
+                                  <span class="version-line">
+                                    <code>{item.version}</code>
+                                    {item.outdated && <span class="outdated">Outdated</span>}
+                                  </span>
                                   {item.date && <time datetime={item.date}>{friendlyDate(item.date)}</time>}
                                 </button>
                                 <dialog id={dialogId} class="release-dialog" aria-labelledby={`${dialogId}-title`}>
@@ -220,6 +240,7 @@ const peek = (line: Line) =>
                                   <div>
                                     <h3 id={`${dialogId}-title`}>
                                       {label} <code>{item.version}</code>
+                                      {item.outdated && <span class="outdated">Outdated</span>}
                                     </h3>
                                     {item.date && <time datetime={item.date}>{friendlyDate(item.date)}</time>}
                                   </div>
@@ -229,6 +250,20 @@ const peek = (line: Line) =>
                                 </header>
                                 <div class="detail">
                                   {item.info && <p class="info">{item.info}</p>}
+                                  {item.outdated ? (
+                                    <p class="unreleased-note">
+                                      A newer version has shipped since, so this one can't be released anymore.
+                                    </p>
+                                  ) : (
+                                    item.prUrl && (
+                                      <div class="unreleased-note">
+                                        <p>Not shipped yet. Merging its pull request into deploy releases it.</p>
+                                        <a class="release-button" href={item.prUrl}>
+                                          Release on GitHub ↗
+                                        </a>
+                                      </div>
+                                    )
+                                  )}
                                   {item.release ? (
                                     <>
                                       <p>
@@ -422,6 +457,41 @@ const peek = (line: Line) =>
   @keyframes rr-glow {
     0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sl-color-accent) 55%, transparent); }
     50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sl-color-accent) 25%, transparent); }
+  }
+  .version-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .outdated {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    font-size: var(--sl-text-2xs);
+    font-weight: 600;
+    vertical-align: middle;
+    color: var(--sl-color-gray-3);
+    background: color-mix(in srgb, var(--sl-color-gray-5) 40%, transparent);
+  }
+  .release-dialog h3 .outdated { margin-inline-start: 0.4rem; }
+  .unreleased-note p { margin: 0; }
+  .detail .unreleased-note { margin: 0.5rem 0 0; color: var(--sl-color-gray-2); }
+  .release-registry .release-button {
+    display: inline-block;
+    margin-top: 0.6rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--sl-color-bg);
+    background: var(--sl-color-accent);
+    transition: background 0.3s var(--rr-ease);
+  }
+  .release-registry .release-button:hover {
+    background: color-mix(in srgb, var(--sl-color-accent) 85%, var(--sl-color-white));
+  }
+  .release-registry .release-button:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
   }
   .version-button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
   .release-registry time {

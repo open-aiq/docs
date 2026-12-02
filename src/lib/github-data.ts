@@ -27,6 +27,8 @@ export type RepoData = {
   tags: Tag[] | null
   // Null when it wasn't checked; false when the repository has no deploy branch.
   hasDeploy: boolean | null
+  // Open release PRs into deploy, by tag (from their release/<tag> branch).
+  releasePrs: Map<string, string> | null
 }
 
 const DEPLOY = 'deploy'
@@ -55,6 +57,7 @@ async function graphql<T>(query: string, what: string): Promise<T | null> {
 type GqlRepo = {
   deploy: { name: string } | null
   tags: { nodes: { name: string; compare: { status: string } | null }[] }
+  releasePrs: { nodes: { headRefName: string; url: string }[] }
   releases: {
     nodes: {
       tagName: string
@@ -80,6 +83,9 @@ async function loadAll(): Promise<Map<string, RepoData>> {
           tags: refs(refPrefix: "refs/tags/", first: 100) {
             nodes { name compare(headRef: "refs/heads/${DEPLOY}") { status } }
           }
+          releasePrs: pullRequests(baseRefName: "${DEPLOY}", states: OPEN, first: 50) {
+            nodes { headRefName url }
+          }
           releases(first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
             nodes {
               tagName url publishedAt isDraft isPrerelease
@@ -93,10 +99,15 @@ async function loadAll(): Promise<Map<string, RepoData>> {
     if (result) {
       repos.forEach((repo, i) => {
         const r = result[`r${i}`]
-        if (!r) return data.set(repo, { releases: null, tags: null, hasDeploy: null })
+        if (!r) return data.set(repo, { releases: null, tags: null, hasDeploy: null, releasePrs: null })
         const hasDeploy = !!r.deploy
         data.set(repo, {
           hasDeploy,
+          releasePrs: new Map(
+            r.releasePrs.nodes
+              .filter((pr) => pr.headRefName.startsWith('release/'))
+              .map((pr) => [pr.headRefName.slice('release/'.length), pr.url]),
+          ),
           tags: r.tags.nodes.map((t) => ({
             name: t.name,
             merged: !hasDeploy || !t.compare ? null : t.compare.status === 'AHEAD' || t.compare.status === 'IDENTICAL',
@@ -118,7 +129,7 @@ async function loadAll(): Promise<Map<string, RepoData>> {
   await Promise.all(
     repos.map(async (repo) => {
       const releases = await githubGet<Release[]>(`/repos/${repo}/releases?per_page=100`, 'github', `${repo} releases`)
-      data.set(repo, { releases, tags: null, hasDeploy: null })
+      data.set(repo, { releases, tags: null, hasDeploy: null, releasePrs: null })
     }),
   )
   return data
@@ -136,6 +147,13 @@ export const isShipped = (repo: string, tag: string) =>
 // Tags known not to be on deploy.
 export const unshippedTags = (repo: string) =>
   repoData.get(repo)?.tags?.filter((t) => t.merged === false).map((t) => t.name) ?? []
+
+// The open release PR into deploy for a tag, if there is one.
+export const releasePr = (repo: string, tag: string) => repoData.get(repo)?.releasePrs?.get(tag) ?? null
+
+// Tags known to be on deploy.
+export const shippedTags = (repo: string) =>
+  repoData.get(repo)?.tags?.filter((t) => t.merged === true).map((t) => t.name) ?? []
 
 // The newest published, non-prerelease release that has shipped.
 export const latestShipped = (repo: string) =>
