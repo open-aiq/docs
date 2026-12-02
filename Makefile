@@ -5,7 +5,7 @@ NODE_PIN := $(shell cat .nvmrc)
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check api\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
+.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check api\:sync prototype\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
 
 ## help: Show available commands
 help:
@@ -70,6 +70,10 @@ api\:sync:
 	else \
 		$(NPM) run sync:api -- $(SWAGGER); \
 	fi
+
+## prototype:sync: Fetch the prototype's web and mobile halves from the latest releases into public/prototype/ — make prototype:sync [FRONTEND_TAG=v0.4.8] [APP_TAG=v0.4.8] [WEB_TARBALL=<path>] [MOBILE_TARBALL=<path>]
+prototype\:sync:
+	bash scripts/sync-prototype.sh
 
 ## registry:add: Add a released version to the registry — make registry:add COMPONENT=firmware VERSION=0.4.7 INFO="PMS wake"
 registry\:add:
