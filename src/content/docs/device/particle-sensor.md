@@ -52,6 +52,38 @@ a command sent right after the wake and then stay silent. So the firmware sends 
 twice, 100 ms apart, before asking for readings. If nothing arrives within 5 s,
 it sends the wake again and restarts the warm-up.
 
+<details>
+<summary>How the firmware drives the sensor</summary>
+
+- Uploads only go out while the sensor rests, so a burst is never split. While
+  it rests, the screen keeps the last burst's PM.
+- If a burst brings no frames, PM shows as missing and a `sensor` log event is
+  recorded.
+- There's no reset command, so the firmware can't restart the sensor. A sensor
+  that hangs needs a power cycle. Wake and active mode are re-sent at every
+  burst, which brings back one that went quiet in passive mode.
+- Each wake is: wake, wait 100 ms, wake again, wait 100 ms, active mode. If no
+  frame arrives within 5 s, that's sent again (up to 3 times a burst) and the
+  warm-up restarts.
+
+The commands come from the manual's Appendix II (page 15). Each is seven
+bytes: `0x42 0x4d`, the command, two data bytes and a 16-bit sum of the rest.
+
+| Command | Bytes | When |
+| --- | --- | --- |
+| Sleep | `42 4d e4 00 00 01 73` | End of each burst |
+| Wake | `42 4d e4 00 01 01 74` | Boot and the start of each burst, twice, 100 ms apart |
+| Active mode | `42 4d e1 00 01 01 71` | 100 ms after the second wake |
+
+The sensor answers sleep and active mode with a short 8-byte reply (length
+`4`), and wake with nothing. The manual doesn't mention it, so the firmware
+drops these instead of reading them as a broken frame. The sensor keeps its
+power when only the ESP32 restarts, which is why boot sends wake too.
+
+Every timing is on [Telemetry and display](../telemetry/).
+
+</details>
+
 Each 10-minute upload averages two bursts, about 26 readings. The fan and laser
 run 60 s in every 5 minutes, so I expect roughly five times longer life.
 That's an estimate from running hours, not a measured result. No study I
