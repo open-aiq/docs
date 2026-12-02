@@ -7,7 +7,7 @@
 export type NvsEntry = { namespace: string; keys: string[]; holds: string }
 
 export const nvsLayout: NvsEntry[] = [
-  { namespace: 'config', keys: ['cfg'], holds: 'The whole config as one JSON record. `CLEAR` erases it.' },
+  { namespace: 'config', keys: ['cfg'], holds: 'The whole config as one JSON record. `CLEAR` erases the whole `config` namespace.' },
   {
     namespace: 'config',
     keys: ['ssid', 'pass', 'lat', 'lon', 'devid', 'devkey'],
