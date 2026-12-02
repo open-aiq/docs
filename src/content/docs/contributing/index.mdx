@@ -35,7 +35,8 @@ set up one, the rest feel familiar.
    local changes alone.
 
 4. Run `make verify` before you commit. CI runs `make ci` on your pull
-   request, which checks the same things and a few more.
+   request, which checks the same things and a few more. Firmware CI runs
+   only the host steps; the firmware build runs on your machine.
 
 5. Commit in the layout below, then open a pull request into `main`. `main`
    only takes pull requests, and CI must pass.
@@ -48,15 +49,22 @@ with an indented body:
 ```text
 feat(release): cut releases on release branches
 
-    One paragraph: what changed and why, wrapped at about 76 characters.
+    One paragraph first: what changed and why, wrapped at about 76
+    characters, indent included.
 
     - scripts/release.sh: one bullet per file or area
-    - README: wrapped bullet lines get 8 spaces
+    - release.yml: wrapped bullet lines get 8 spaces,
         like this
 ```
 
-The subject is lowercase and imperative, with no full stop. Types are `feat`,
-`fix`, `refactor`, `chore`, `docs`, `test` and `ci`.
+- The subject is `type(scope): summary`, lowercase and imperative, with no
+  full stop. The scope is optional. Types are `feat`, `fix`, `refactor`,
+  `chore`, `docs`, `test` and `ci`.
+- Leave a blank line after the subject and between body blocks. Every body
+  line starts with 4 spaces.
+- Name exact paths, commands, variables and secrets.
+- Leave the `(#NN)` pull request number to the merge.
+- Release commits are `Release vX.Y.Z: <info>`, written by `make release`.
 
 - **What to work on:** the [roadmap board](https://github.com/orgs/open-aiq/projects/1).
   [How work is tracked](./how-work-is-tracked/) explains it.
@@ -64,8 +72,9 @@ The subject is lowercase and imperative, with no full stop. Types are `feat`,
   in every repository. It's for maintainers.
 - **Looks:** the [visual playground](./visual-playground/) is the spec for
   the dashboard and app.
-- **READMEs are link stubs.** Each one is a title, one line and links back
-  here, and CI fails if it grows. Every fact lives on this site.
+- **READMEs are link stubs.** Each code repository's README is a title, one
+  optional line and links back here, and its CI fails if it grows. Every fact
+  lives on this site.
 
 ## Each repository
 
