@@ -36,3 +36,6 @@ When a component repository ships a release, it sends a `release` dispatch here.
 workflow adds the version and its label to `src/data/versions.json` (`make registry:add`), syncs the
 API reference for a backend release, validates the site, and commits to `main` as the release App,
 which redeploys the site.
+
+Opening a release PR sends a `release-pr` dispatch, which only rebuilds the site (`deploy.yml`),
+so the new tag shows as Unreleased until it merges into `deploy`.

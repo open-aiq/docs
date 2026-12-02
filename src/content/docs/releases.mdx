@@ -19,7 +19,8 @@ ships by itself. A release is a branch:
    It can release any commit on `main` (add `commit=<sha>`), not only the
    newest. It checks, verifies and builds in a temporary worktree, then pushes
    `release/v0.4.7` with its tag and a draft GitHub release holding the files.
-2. Actions opens a PR from that branch into `deploy`.
+2. Actions opens a PR from that branch into `deploy` and rebuilds this site,
+   so the version shows above as Unreleased while the PR is open.
 3. Merging the PR ships it: Actions publishes the release and deploys exactly
    those files. It never builds anything itself.
 4. This site then adds the release with its label (`info`) to the registry,
