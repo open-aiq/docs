@@ -1,17 +1,20 @@
 // Roadmap progress, built from GitHub issues labelled `phase:N` across the
-// open-aiq organisation. The board (src/data/roadmap.json `board`) mirrors
-// these labels in its Phase field.
+// open-aiq organisation. The roadmap board (src/data/roadmap.json `board`)
+// is the source of truth: its Phase field is copied to the `phase:N` labels
+// every hour by open-aiq/.github (`make board:sync`).
 //
-// An issue counts as done when closed; an open issue with sub-issues counts
-// for the share of its sub-issues that are closed. Each phase lists friendly
-// groups (from roadmap.json) whose progress is the mean of their issues. The
-// phase's own progress covers every labelled issue, grouped or not. If GitHub
-// is unreachable the phases are still returned, with `progress: null`.
+// A phase's goals are its top-level issues, the ones without a parent. Their
+// steps are sub-issues and count toward the goal, not separately. A goal
+// counts as done when closed; an open goal counts for the share of its
+// sub-issues that are closed. A phase's progress is the mean of its goals.
+// If GitHub is unreachable the phases are still returned, with
+// `progress: null`.
 import roadmap from '../data/roadmap.json'
 import { githubGet } from './github'
 
 export type RoadmapGroup = {
   title: string
+  url: string
   progress: number | null
   done: number
   total: number
@@ -36,24 +39,34 @@ export type Roadmap = {
   progress: number | null
   done: number
   total: number
+  // Open reports nobody has looked at yet, and the board filtered on them.
+  triage: number | null
+  triageUrl: string
   phases: RoadmapPhase[]
 }
 
 type SearchItem = {
   number: number
+  title: string
+  html_url: string
+  created_at: string
   state: 'open' | 'closed'
-  repository_url: string
+  parent_issue_url?: string | null
   sub_issues_summary?: { completed: number; total: number }
 }
 
-async function phaseIssues(label: string): Promise<SearchItem[] | null> {
-  const q = encodeURIComponent(`org:${roadmap.org} is:issue label:"${label}"`)
-  const result = await githubGet<{ items: SearchItem[] }>(`/search/issues?q=${q}&per_page=100`, 'roadmap', `${label} issues`)
-  return result?.items ?? null
+async function search(query: string, what: string) {
+  const q = encodeURIComponent(`org:${roadmap.org} is:issue ${query}`)
+  return githubGet<{ total_count: number; items: SearchItem[] }>(`/search/issues?q=${q}&per_page=100`, 'roadmap', what)
 }
 
-// "app#16" for an issue from the search results.
-const refOf = (issue: SearchItem) => `${issue.repository_url.split('/').pop()}#${issue.number}`
+async function phaseGoals(label: string): Promise<SearchItem[] | null> {
+  const result = await search(`label:"${label}"`, `${label} issues`)
+  if (!result) return null
+  return result.items
+    .filter((issue) => !issue.parent_issue_url)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
 
 function progressOf(issue: SearchItem): number {
   if (issue.state === 'closed') return 1
@@ -61,46 +74,54 @@ function progressOf(issue: SearchItem): number {
   return sub && sub.total > 0 ? sub.completed / sub.total : 0
 }
 
+// Steps done and in all: the sub-issues, or the goal itself when it has none.
+function stepsOf(issue: SearchItem): { done: number; total: number } {
+  const sub = issue.sub_issues_summary
+  if (sub && sub.total > 0) return { done: issue.state === 'closed' ? sub.total : sub.completed, total: sub.total }
+  return { done: issue.state === 'closed' ? 1 : 0, total: 1 }
+}
+
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0)
 
-// The phase filtered on the board.
-const phaseUrl = (label: string) => `${roadmap.board}?filterQuery=${encodeURIComponent(`label:${label}`)}`
+// The phase, and the Triage column, filtered on the board.
+const boardFilter = (query: string) => `${roadmap.board}?filterQuery=${encodeURIComponent(query)}`
 
 let cached: Promise<Roadmap> | undefined
 
 async function build(): Promise<Roadmap> {
-  const results = await Promise.all(roadmap.phases.map((phase) => phaseIssues(phase.label)))
+  const [triage, ...results] = await Promise.all([
+    search('is:open label:triage', 'reports in triage'),
+    ...roadmap.phases.map((phase) => phaseGoals(phase.label)),
+  ])
   let currentFound = false
   const phases: RoadmapPhase[] = roadmap.phases.map((phase, index) => {
-    const issues = results[index]
-    const byRef = new Map((issues ?? []).map((issue) => [refOf(issue), issue]))
-    const groups = phase.groups.map((group) => {
-      const found = group.issues.map((ref) => byRef.get(ref)).filter((issue) => issue !== undefined)
-      return {
-        title: group.title,
-        progress: issues && found.length ? mean(found.map(progressOf)) : issues ? 0 : null,
-        done: found.filter((issue) => issue.state === 'closed').length,
-        total: group.issues.length,
-      }
-    })
-    const progress = issues ? mean(issues.map(progressOf)) : null
-    const complete = progress !== null && issues!.length > 0 && progress >= 1
+    const goals = results[index]
+    const groups = (goals ?? []).map((goal) => ({
+      title: goal.title,
+      url: goal.html_url,
+      progress: progressOf(goal),
+      ...stepsOf(goal),
+    }))
+    const progress = goals ? mean(goals.map(progressOf)) : null
+    const complete = progress !== null && goals!.length > 0 && progress >= 1
     let status: RoadmapPhase['status'] = 'planned'
     if (complete) status = 'complete'
     else if (!currentFound) {
       status = 'current'
       currentFound = true
     }
-    return { id: phase.id, title: phase.title, persona: phase.persona, who: phase.title, summary: phase.summary, url: phaseUrl(phase.label), status, progress, groups }
+    return { id: phase.id, title: phase.title, persona: phase.persona, who: phase.title, summary: phase.summary, url: boardFilter(`label:${phase.label}`), status, progress, groups }
   })
-  const reachable = results.every((issues) => issues !== null)
-  const allIssues = results.flatMap((issues) => issues ?? [])
+  const reachable = results.every((goals) => goals !== null)
+  const allGoals = results.flatMap((goals) => goals ?? [])
   return {
     board: roadmap.board,
     updatedAt: new Date().toISOString(),
-    progress: reachable ? mean(allIssues.map(progressOf)) : null,
-    done: allIssues.filter((issue) => issue.state === 'closed').length,
-    total: allIssues.length,
+    progress: reachable ? mean(allGoals.map(progressOf)) : null,
+    done: allGoals.filter((goal) => goal.state === 'closed').length,
+    total: allGoals.length,
+    triage: triage ? triage.total_count : null,
+    triageUrl: boardFilter('status:Triage'),
     phases,
   }
 }
