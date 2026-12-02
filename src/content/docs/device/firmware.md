@@ -109,7 +109,7 @@ afterwards.
 4. Confirm `Open AIQ` shows from power-on, and that buttons (or `BTN:LEFT` /
    `BTN:RIGHT`) cycle the AQI, readings, and network screens without bounce.
    Check the WiFi icon is struck through with the router off, and that the
-   resting heartbeat matches the AQI band's colour.
+   resting heartbeat matches the AQI band's color.
 5. Confirm BLE is not advertising until `BTN:PAIR` or a 3 s pair-button hold.
    Confirm writes before passkey pairing are rejected, and that the passkey
    shown on the OLED or serial log pairs.
