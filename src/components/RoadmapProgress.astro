@@ -78,6 +78,15 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
         </a>
       </div>
+      {
+        roadmap.triage !== null && roadmap.triage > 0 && (
+          <p class="rm-triage">
+            <a href={roadmap.triageUrl}>
+              {roadmap.triage === 1 ? '1 report is' : `${roadmap.triage} reports are`} waiting for a look
+            </a>
+          </p>
+        )
+      }
     </div>
   </div>
 
@@ -141,7 +150,7 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
                         <svg viewBox="0 0 16 16"><path d="m4 8.5 2.5 2.5 5.5-6" /></svg>
                       )}
                     </span>
-                    <span class="rm-group-title">{group.title}</span>
+                    <a class="rm-group-title" href={group.url}>{group.title}</a>
                     {groupStatus(group) && <span class="sr-only">({groupStatus(group)})</span>}
                   </li>
                 ))}
@@ -224,6 +233,9 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     color: var(--sl-color-white);
   }
   .rm-hero-meta { margin: 0; color: var(--sl-color-gray-2); }
+  .rm-triage { margin: 0.75rem 0 0; font-size: 0.85rem; }
+  .rm-triage a { color: var(--sl-color-gray-2); text-underline-offset: 3px; }
+  .rm-triage a:hover { color: var(--sl-color-text); }
   .rm-actions {
     display: flex;
     flex-wrap: wrap;
@@ -534,6 +546,13 @@ function groupStatus(group: { progress: number | null; done: number; total: numb
     font-size: 0.9rem;
     color: var(--sl-color-gray-1);
   }
+  .rm-group-title {
+    color: inherit;
+    text-decoration: none;
+    text-underline-offset: 3px;
+  }
+  .rm-group-title:hover { text-decoration: underline; }
+  .rm-group-title:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; border-radius: 4px; }
   .rm-groups .is-done .rm-group-title { color: var(--sl-color-gray-3); }
   .rm-dot {
     display: grid;

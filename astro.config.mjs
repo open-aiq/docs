@@ -79,6 +79,7 @@ export default defineConfig({
         {
           label: "Contribute",
           items: [
+            { label: "How work is tracked", link: "/contributing/how-work-is-tracked/" },
             { label: "Visual playground", link: "/contributing/visual-playground/" },
             { label: "API conventions", link: "/reference/api/" },
             { label: "API errors", link: "/reference/errors/" },
