@@ -65,7 +65,8 @@
           { "version": "0.4.7", "info": "Deploy flow 1" },
           { "version": "0.4.11", "info": "test 11" },
           { "version": "0.4.12", "info": "test 12" },
-          { "version": "0.4.13", "info": "sensor zero error" }
+          { "version": "0.4.13", "info": "sensor zero error" },
+          { "version": "0.4.14", "info": "project board workflow" }
         ],
         "app": [
           { "version": "0.4.1", "info": "First release" },
