@@ -3,13 +3,13 @@ title: Quick start
 description: Try Open AIQ, run each part yourself, and bring up a monitor.
 ---
 
-import { CardGrid, LinkCard, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import { CardGrid, LinkCard, Steps } from "@astrojs/starlight/components";
 
 I'm glad you're here. Pick the path that fits, and come back for the next one when you're ready.
 
 <CardGrid>
   <LinkCard title="Try it" description="See the dashboard and community map. Nothing to install." href="#try-it" />
-  <LinkCard title="Run the software" description="Build, change and check the backend, dashboard, app, firmware, boards or docs." href="#run-the-software" />
+  <LinkCard title="Run the software" description="Build, change and check the backend, dashboard, app, firmware, boards or docs." href="../contributing/" />
   <LinkCard title="Bring up a monitor" description="Build the hardware, flash it once and pair it from the app." href="#bring-up-a-monitor" />
 </CardGrid>
 
@@ -18,109 +18,6 @@ I'm glad you're here. Pick the path that fits, and come back for the next one wh
 Visit [open.air-iq.net](https://open.air-iq.net) to browse the community map, or sign in to manage your monitors. The [dashboard guide](../dashboard/) shows you around.
 
 The mobile app isn't in the stores yet. To try it against the live service, build it from [`open-aiq/app`](https://github.com/open-aiq/app) with `make init`, then `make dev:prod` with your phone connected.
-
-## Run the software
-
-Each part lives in its own repository on [GitHub](https://github.com/open-aiq). Clone the ones you need side by side in one folder, since some commands reach into `../backend`, `../frontend` and so on. Run commands inside the one you're changing, check `git status` first, and leave unrelated local changes alone. Everywhere except hardware, `make help` lists every target, and `make verify` checks your work.
-
-<Tabs>
-<TabItem label="Backend">
-
-The Go API and PostgreSQL database. You'll need **Go** and **Podman**: `make init` installs the pinned tools (Atlas, swag, air, hl) into `.tools/`, and any Go from 1.21 on fetches the pinned Go 1.26.1. Using Docker? Add `ENGINE=docker` to the `db:*` targets.
-
-```bash
-cp .env.example .env   # fill in every value
-make init              # with direnv, run `direnv allow` once
-make db:up             # local PostgreSQL in Podman
-make migration:apply
-make dev               # live reload on :8080
-make verify            # gofmt, go vet, tests
-```
-
-- Code lives in `internal/<domain>/`, flowing routes → handler → service → repository.
-- Edit Ent schemas in `internal/platform/ent/schema/`, run `make orm:gen`, then `make migration:gen name=<description>` to write the migration. `make build` regenerates Ent and Swagger for you. Don't edit generated files.
-- The server doesn't migrate on its own; the Docker image applies migrations when it starts. The `db:*` targets change local data, so check before you run them.
-- The backend, dashboard and app share one Clerk instance. Add the deployed dashboard's origin (scheme and host) to `CLERK_AUTHORIZED_PARTIES` and `CORS_ALLOWED_ORIGINS`.
-
-</TabItem>
-<TabItem label="Dashboard">
-
-The React web dashboard. You'll need **Node and npm**. There's no live dev server, because the production Clerk key only works on the deployed domain. `make review` shows the real pages with mock data instead.
-
-```bash
-make init
-make review   # the real pages with mock data, no backend or sign-in
-make verify   # format check, lint, tests, build
-```
-
-- The review panel switches scenarios (no devices, offline, errors, loading, signed out) and opens a **Playground** that mirrors the [visual playground](../contributing/visual-playground/).
-- Use the shared tokens and the surface utilities in `src/index.css`, not hard-coded colors. Add shadcn primitives with `npx shadcn@latest add <name>`.
-- Keep the mocks in `src/review/` in step with `@/lib/api` and the `@clerk/react` imports.
-- To test against a real backend, set `VITE_API_URL` and the Clerk key in `.env.production`, then `make deploy`.
-
-</TabItem>
-<TabItem label="App">
-
-The Flutter app that pairs monitors and shows readings. You'll need **Flutter** and **a real phone**, since simulators can't do Bluetooth.
-
-```bash
-make init
-make dev       # against the backend on this machine (run `make dev` in backend too)
-make gallery   # the shared components with mock data; a simulator is fine
-make verify    # format check, analyze, tests
-```
-
-- `make dev` reaches the backend at this computer's LAN IP, so keep the phone on the same network. If several phones are connected, find one with `make devices` and pass `DEVICE=<id>`.
-- Keep `lib/ble/protocol.dart` in sync with the firmware. The tests use an in-memory device, so they catch mismatches without hardware.
-
-</TabItem>
-<TabItem label="Firmware">
-
-Rust on the ESP32-S3. You'll need the Xtensa toolchain from [espup](https://github.com/esp-rs/espup), [espflash](https://github.com/esp-rs/espflash) and `ldproxy`. The first build downloads ESP-IDF, so give it a while.
-
-```bash
-make screens   # the OLED screens as ASCII art, no hardware needed
-make build     # add OLED_CONTROLLER=ssd1306 for an SSD1306 screen
-make verify    # format, host tests, Clippy, both OLED variants
-make flash     # needs a board attached
-```
-
-- Portable logic and its tests live in `src/<area>/mod.rs`, the hardware side in `esp.rs`. `src/board.rs` is the pin map.
-- Always flash with `make flash`. It keeps the partition table and rollback bootloader that plain `espflash` would replace.
-- Off Apple silicon, add your host target to `make screens`, `make test` and `make verify`, e.g. `HOST_TARGET=x86_64-unknown-linux-gnu`. Never share a binary built with `MOCK_*` values. More in [Firmware setup](../device/firmware/).
-
-</TabItem>
-<TabItem label="Hardware">
-
-The KiCad boards. You'll need **KiCad 10**, plus `kicad-cli`, `typst`, and `qpdf` or `pypdf` for the export. Open `pcb/<board>/<board>.kicad_pro`; the libraries and design rules come with the project.
-
-```bash
-scripts/export.sh pcb/proto2   # ERC, DRC, then PDFs, Gerbers, BOM and renders
-```
-
-- Commit KiCad edits and the regenerated outputs together, so the fab files always match the design.
-- If you move a pin, also update the board's `README.md`, `src/board.rs` in the device repository, and `src/data/wiring.ts` here, which draws the [hardware page](../device/hardware/).
-
-</TabItem>
-<TabItem label="Docs">
-
-This site, built with Astro and Starlight. It also owns the design tokens for every platform. You'll need **Node 24 and npm**.
-
-```bash
-make init
-make dev          # live reload
-make verify       # versions, tokens, types, build, links
-make api:sync     # from ../backend, or TAG=v0.4.4 for a release
-make tokens:sync  # after changing src/data/tokens.json
-make icons:sync   # after changing the shared icons (needs Flutter, fonttools)
-make brand:sync   # after changing the logo or brand colors
-```
-
-- `make tokens:sync` regenerates the theme files and AQI bands in docs, `../frontend`, `../app` and `../device`. `make verify` fails if they drift.
-- Don't hand-edit the generated API pages or the Swagger snapshot. CI checks the snapshot against the backend's latest release, and each backend release syncs it for you.
-
-</TabItem>
-</Tabs>
 
 ## Bring up a monitor
 
@@ -135,10 +32,6 @@ make brand:sync   # after changing the logo or brand colors
 </Steps>
 
 Adding monitors and replacing their keys only happens in the app, so the key goes straight to the monitor and never needs copying. If the first reading doesn't show up, [troubleshooting](../dashboard/troubleshooting/) covers the usual causes.
-
-## Releases
-
-Every repository releases the same way: `make release` on `main` cuts a `release/vX.Y.Z` branch with its tag and a draft release, and merging its PR into `deploy` publishes and deploys it. The docs deploy from `main` and list each release on their own. Register a new major or minor version in the [version registry](../releases/) first. [Making a release](../releases/#making-a-release) has the details; releasing is for maintainers.
 
 ## Get in touch
 

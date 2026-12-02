@@ -115,9 +115,31 @@ Nothing else goes in the bar. Page actions, like a monitor's settings, belong on
 
 ## Compare on your machine
 
-- **Mobile app:** `make gallery` in `app/` shows these components with mock data. No sign-in needed.
+- **Mobile app:** `make gallery` in `app/` opens the real screens on mock data, using the same fixtures as the web's `make review`. No sign-in needed. Changes you make there, like renaming, deleting or approving an update, last until you reload. Bluetooth isn't faked.
 - **Web dashboard:** `make review` in `frontend/`, then open the **Playground** link in the review panel.
 - **Both, hosted:** the [prototype](https://docs.air-iq.net/prototype/) is these two builds side by side, with a **Screen** menu for every page and app screen. Each frontend and app release attaches its half (`prototype-web-vX.Y.Z.tar.gz` and `prototype-mobile-vX.Y.Z.tar.gz`), and this site downloads the latest of both when it builds, so nobody needs Flutter or the other repositories to publish it. Run `make prototype:sync` in `docs/` to fetch them locally; the switch page is `public/prototype/index.html`.
+
+<details>
+<summary>Linking into the prototype</summary>
+
+- The hash picks the side and screen: `#web`, `#mobile`, or `#web/<key>` and `#mobile/<key>`, like `#web/account`.
+- The mobile half is the app's gallery, built with `make gallery:web` in `app/`. `mobile/?screen=<key>` opens one screen.
+- GitHub Pages has no rewrites, so the web build gets its own copy of `index.html` for every route it links to (`scripts/build-prototype.sh` in `frontend/`).
+
+| Mobile key | Screen |
+| --- | --- |
+| `gallery` | Gallery |
+| `monitors` | Monitors |
+| `monitor` | Monitor |
+| `monitor-new` | Monitor (no readings) |
+| `monitor-logs` | Logs |
+| `monitor-settings` | Monitor settings |
+| `settings` | App settings |
+| `account` | Account |
+
+The keys come from `galleryScreens` in the app's `lib/gallery/gallery_app.dart`.
+
+</details>
 
 <style>{`
   .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.25rem; margin-block: 1.5rem; }

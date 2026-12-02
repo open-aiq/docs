@@ -8,7 +8,8 @@ you can't see the serial log, or when the screen itself is the problem. When
 all is well, its slow blink also carries the color of the air.
 
 I keep it dim on purpose, at about 10% brightness, so it's fine next to a
-bed.
+bed. A background thread redraws it about 30 times a second, so it keeps going
+during Wi-Fi connects, uploads and update downloads.
 
 :::note
 The light is the onboard LED of the ESP32-S3-DevKitC-1. DevKitC-1 v1.0 uses
@@ -65,7 +66,7 @@ see the lowest number first; fix it and the next one shows.
 
 | Blinks | What's wrong | Where to look |
 | --- | --- | --- |
-| 1 | The particle sensor is silent: a whole burst with no readings | Its cable, 5 V power, and the TX and RX wires |
+| 1 | The particle sensor is silent (a whole burst with no readings), or 5 reads in a row failed | Its cable, 5 V power, and the TX and RX wires |
 | 2 | The SHT30 is missing, or its last read failed | The I²C wiring and pull-up resistors |
 | 3 | The OLED wasn't found at startup | The OLED's cable. Restart the monitor after fixing it |
 | 4 | Wi-Fi is set up but not connected | Router range, or the saved network name and password |

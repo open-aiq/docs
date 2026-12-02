@@ -21,6 +21,11 @@ from the mobile app; a dashboard session gets `403 mobile-app-required`. The
 app sends the key to the monitor over the encrypted Bluetooth link and never
 displays it.
 
+The app signs in with its own screens through Clerk's Native API (enable it
+in the Clerk dashboard). Google and GitHub open in an in-app web view. The
+session is kept in the iOS Keychain or Android's Keystore-backed storage,
+never in a plain file.
+
 ## Transport
 
 - **Device to backend.** HTTPS, verified against ESP-IDF's built-in CA bundle.

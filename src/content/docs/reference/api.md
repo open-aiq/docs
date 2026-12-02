@@ -28,6 +28,9 @@ endpoints. Resources are scoped to the signed-in owner.
 | Browser | Token's authorized party (`azp`) is listed in `CLERK_AUTHORIZED_PARTIES` |
 | Mobile app | Token has no `azp` and `CLERK_ALLOW_NATIVE_CLIENTS=true` |
 
+Mobile tokens come from Clerk's Native API, so enable it in the Clerk
+dashboard too.
+
 ## Device authentication
 
 Devices upload with two headers:

@@ -59,13 +59,15 @@ You'll need:
 
 - **I²C:** the OLED and SHT30 share one 400 kHz bus. Add 4.7 kΩ pull-ups to
   3.3 V if your breakouts don't have them.
-- **PMS5003:** 5 V power, 9600 baud, 3.3 V logic. Leave SET and RESET
-  unconnected.
+- **PMS5003:** 5 V power, 9600 baud. The ESP32 talks 3.3 V logic, so check
+  your module's UART logic levels. Leave SET and RESET unconnected.
 - **Status LED:** GPIO 48 and 38. Leave both free.
 - **Buttons:** wire to ground.
-- **Addresses:** SHT30 `0x44` or `0x45`, OLED `0x3C` or `0x3D`.
-- **OLED controller:** build with `OLED_CONTROLLER=sh1106` (default) or
-  `ssd1306`, or grab the matching release image.
+- **Addresses:** SHT30 `0x44` or `0x45`, OLED `0x3C` or `0x3D`. A missing or
+  ambiguous device is logged and everything else keeps running.
+- **OLED controller:** the address can't tell SH1106 from SSD1306, so build
+  with `OLED_CONTROLLER=sh1106` (default) or `ssd1306`, or grab the matching
+  release image.
 
 Board files: [open-aiq/hardware](https://github.com/open-aiq/hardware/tree/main/pcb/proto2).
 Stuck? Email [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com).
@@ -82,6 +84,6 @@ No pair button? Type `BTN:PAIR` in the [serial console](../firmware/#serial-cons
 
 ## Flash layout
 
-`partitions.csv` has two 1.94 MB app slots (`ota_0`, `ota_1`) for
-[over-the-air updates](../ota/), so you need 4 MB of flash or more. Settings
+`partitions.csv` has two 1.94 MiB app slots (`ota_0`, `ota_1`) for
+[over-the-air updates](../ota/), so you need 4 MiB of flash or more. Settings
 live in `nvs` and survive updates.

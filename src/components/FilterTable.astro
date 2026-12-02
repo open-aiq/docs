@@ -1,0 +1,160 @@
+---
+// A reference table with a search box and filter chips. Without JavaScript
+// the whole table shows and the controls stay hidden; with it, typing narrows
+// the rows and a chip keeps one group. Text in backticks renders as code.
+//
+//   <FilterTable id="ble" label="BLE lines" columns={['Line', 'Kind', 'Meaning']}
+//     rows={[{ group: 'Command', cells: ['`PING`', 'Command', 'Reply: `PONG`.'] }]} />
+type Row = { group: string; cells: string[] }
+interface Props {
+  /** Unique on the page; prefixes the control ids. */
+  id: string
+  /** What the table lists, for screen readers ("BLE lines"). */
+  label: string
+  columns: string[]
+  rows: Row[]
+  /** Column indexes the search box reads; every column by default. Leave out
+   *  a column that only repeats the chip (like "Kind"). */
+  searchIn?: number[]
+}
+const { id, label, columns, rows, searchIn = columns.map((_, i) => i) } = Astro.props
+const groups = [...new Set(rows.map((r) => r.group))]
+
+const escape = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+// `code` spans become <code>; everything else is escaped text.
+const render = (text: string) =>
+  text
+    .split('`')
+    .map((part, i) => (i % 2 ? `<code>${escape(part)}</code>` : escape(part)))
+    .join('')
+---
+
+<div class="oa-filter-table" data-filter-table>
+  <div class="controls" data-controls hidden>
+    <label class="search">
+      <span class="sr-only">Search {label}</span>
+      <input type="search" id={`${id}-search`} placeholder={`Search ${label.toLowerCase()}`} autocomplete="off" />
+    </label>
+    <div class="chips" role="group" aria-label={`Show only one kind of ${label.toLowerCase()}`}>
+      <button type="button" aria-pressed="true" data-group="">All</button>
+      {groups.map((group) => <button type="button" aria-pressed="false" data-group={group}>{group}</button>)}
+    </div>
+    <p class="count" aria-live="polite" data-count></p>
+  </div>
+  <table aria-label={label}>
+    <thead>
+      <tr>{columns.map((column) => <th scope="col">{column}</th>)}</tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr data-group={row.group}>
+            {row.cells.map((cell, i) => (
+              <td data-search={searchIn.includes(i) ? '' : undefined} set:html={render(cell)} />
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <p class="empty" data-empty hidden>No matches. Try fewer words, or pick All.</p>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-filter-table]')) {
+    const controls = root.querySelector<HTMLElement>('[data-controls]')!
+    const input = root.querySelector('input')!
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('button[data-group]')]
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')]
+    const count = root.querySelector<HTMLElement>('[data-count]')!
+    const empty = root.querySelector<HTMLElement>('[data-empty]')!
+    // The text the search box matches, per row: only the searchable cells.
+    const text = new Map(
+      rows.map((row) => [
+        row,
+        [...row.querySelectorAll('td[data-search]')].map((cell) => cell.textContent).join(' ').toLowerCase(),
+      ]),
+    )
+    let group = ''
+
+    const apply = () => {
+      const query = input.value.trim().toLowerCase()
+      let shown = 0
+      for (const row of rows) {
+        const visible =
+          (!group || row.dataset.group === group) && (!query || text.get(row)!.includes(query))
+        row.hidden = !visible
+        if (visible) shown++
+      }
+      count.textContent = shown === rows.length ? `${rows.length} rows` : `${shown} of ${rows.length} rows`
+      empty.hidden = shown > 0
+    }
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        group = chip.dataset.group ?? ''
+        for (const other of chips) other.setAttribute('aria-pressed', String(other === chip))
+        apply()
+      })
+    }
+    input.addEventListener('input', apply)
+    controls.hidden = false
+    apply()
+  }
+</script>
+
+<style>
+  .oa-filter-table { margin-top: 1rem; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  .controls[hidden] { display: none; }
+  .search input {
+    min-width: 14rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: var(--oa-radius-md);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    font: inherit;
+  }
+  .search input:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; }
+  .chips button {
+    margin: 0;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+    transition: background-color var(--oa-duration-lift) var(--oa-ease);
+  }
+  .chips button[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--oa-sage) 60%, transparent);
+    background: color-mix(in srgb, var(--oa-sage) 18%, transparent);
+    color: var(--sl-color-white);
+  }
+  .chips button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; }
+  .count { margin: 0; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  table { margin-top: 0.75rem; }
+  .empty { margin-top: 0.5rem; color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  td:first-child { white-space: nowrap; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chips button { transition: none; }
+  }
+</style>

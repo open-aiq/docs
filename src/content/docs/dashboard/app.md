@@ -13,7 +13,10 @@ it on your phone with `make dev:prod`.
   new, choose Wi-Fi and confirm the location. See
   [Register a device](../register-device/).
 - **Online and live views.** Last-hour average and history from the backend,
-  plus a live reading every 20 seconds over Bluetooth when you're nearby.
+  plus a live reading over Bluetooth when you're nearby. Temperature and
+  humidity update every 20 seconds; PM and AQI every 5 minutes, after each
+  60-second sensor burst. A new monitor's first online reading usually lands
+  within 1–2 minutes, and at most about 5.
 - **Monitor settings.** Everything the dashboard has, including the device
   ID, plus Wi-Fi, location, device details and factory reset. The app is also the only place to replace
   a monitor's key: while connected, it makes a new key and sends it

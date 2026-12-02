@@ -93,7 +93,7 @@ The app sets up a monitor over the Nordic UART Service (a standard Bluetooth ser
 - **Framing.** Each command is one UTF-8 line ending in `\n`, at most 512 bytes. Setters answer `OK: <KEY> set to <value>`, without echoing passwords or keys. Errors are `ERROR:<code>`, and multi-line answers sit between `_BEGIN` and `_END` markers.
 - **Service.** `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`. The app writes to `6E400002-…` and the monitor notifies on `6E400003-…`, both encrypted and authenticated.
 
-**Before you change it:** keep `device/src/ble/wire.rs` and `app/lib/ble/protocol.dart` in step. The firmware test `wire_format_is_unchanged` and the app's in-memory device catch most slips. The full command list is in [BLE provisioning](../../device/ble/).
+**Before you change it:** keep `device/src/ble/wire/` and `app/lib/ble/wire.dart` in step. Tests on both sides pin every line (`wire_format_is_unchanged` in the firmware, `test/ble/wire_test.dart` in the app), so a slip fails a build. The full command list is in [BLE provisioning](../../device/ble/).
 
 ## AQI, units and timing
 

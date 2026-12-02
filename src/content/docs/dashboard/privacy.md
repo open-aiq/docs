@@ -14,4 +14,7 @@ Location can be public only while the device is. Making a device private turns l
 
 Think before you share location. Coordinates are exact, not blurred, so they could reveal a home, workplace or school. Turning sharing off removes the device from future map responses, but I can't recall data others have already cached or copied.
 
+Devices without an owner, from before accounts existed, never show in anyone's
+private lists. If one is public, it still shows on the public pages.
+
 If latitude and longitude are unset (`0/0`), telemetry leaves out the `location` object.
