@@ -4,7 +4,7 @@ import starlightOpenAPI, { openAPISidebarGroups } from "starlight-openapi";
 
 export default defineConfig({
   site: "https://docs.air-iq.net",
-  redirects: { "/": "/overview/", "/contributing/": "/quick-start/" },
+  redirects: { "/": "/overview/" },
   integrations: [
     starlight({
       title: "Open AIQ",
@@ -79,6 +79,7 @@ export default defineConfig({
         {
           label: "Contribute",
           items: [
+            { label: "Contributing", link: "/contributing/" },
             { label: "How work is tracked", link: "/contributing/how-work-is-tracked/" },
             { label: "Visual playground", link: "/contributing/visual-playground/" },
             { label: "API conventions", link: "/reference/api/" },

@@ -1,0 +1,337 @@
+---
+title: Contributing
+description: Set up a repository, check your work and open a pull request.
+---
+
+import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import FilterTable from "../../../components/FilterTable.astro";
+import { makeHelp } from "../../../data/make-help";
+
+export const commands = (repo) =>
+  makeHelp[repo].map(({ target, help }) => ({
+    group: target.startsWith("ci")
+      ? "Checks"
+      : target === "release" || target.startsWith("cd")
+        ? "Release"
+        : "Everyday",
+    cells: ["`make " + target + "`", help],
+  }));
+
+Thanks for helping out. Every repository works the same way, so once you've
+set up one, the rest feel familiar.
+
+## The flow
+
+<Steps>
+
+1. Clone the repositories you need from [GitHub](https://github.com/open-aiq)
+   side by side in one folder. Some commands reach into `../backend`,
+   `../frontend` and so on.
+
+2. Run `make init` inside the one you're changing. It checks your tools and
+   tells you what's missing. `make help` lists every command.
+
+3. Make a branch from `main`. Check `git status` first and leave unrelated
+   local changes alone.
+
+4. Run `make verify` before you commit. CI runs `make ci` on your pull
+   request, which checks the same things and a few more.
+
+5. Commit in the layout below, then open a pull request into `main`. `main`
+   only takes pull requests, and CI must pass.
+
+</Steps>
+
+Commit messages use [Conventional Commits](https://www.conventionalcommits.org)
+with an indented body:
+
+```text
+feat(release): cut releases on release branches
+
+    One paragraph: what changed and why, wrapped at about 76 characters.
+
+    - scripts/release.sh: one bullet per file or area
+    - README: wrapped bullet lines get 8 spaces
+        like this
+```
+
+The subject is lowercase and imperative, with no full stop. Types are `feat`,
+`fix`, `refactor`, `chore`, `docs`, `test` and `ci`.
+
+- **What to work on:** the [roadmap board](https://github.com/orgs/open-aiq/projects/1).
+  [How work is tracked](./how-work-is-tracked/) explains it.
+- **Shipping:** [making a release](../releases/#making-a-release) is the same
+  in every repository. It's for maintainers.
+- **Looks:** the [visual playground](./visual-playground/) is the spec for
+  the dashboard and app.
+- **READMEs are link stubs.** Each one is a title, one line and links back
+  here, and CI fails if it grows. Every fact lives on this site.
+
+## Each repository
+
+<Tabs>
+<TabItem label="Backend">
+
+The API, in Go with Gin and Ent on PostgreSQL. You'll need **Go** and
+**Podman** (Docker works too: add `ENGINE=docker` to the `db:*` targets).
+
+```bash
+cp .env.example .env   # every value is required
+make init              # pinned tools (Atlas, swag, air, hl) into .tools/
+make db:up             # local PostgreSQL in Podman
+make migration:apply
+make dev               # live reload on :8080
+```
+
+- The server won't start until every `.env` value is set; it lists what's
+  missing. Real environment variables win over `.env`.
+- The `db:*` targets change local data, so check before you run them.
+- The backend, dashboard and app share one Clerk instance. Add the deployed
+  dashboard's origin to `CLERK_AUTHORIZED_PARTIES` and `CORS_ALLOWED_ORIGINS`.
+
+<details>
+<summary>How the code is laid out</summary>
+
+- Each domain lives in `internal/<domain>/` with `handler`, `service`,
+  `repository` and `routes` files, plus `model.go` where it has DTOs.
+- A request flows routes → handler → service → repository interface →
+  database. Services take a repository interface: Ent is the real one, and
+  service tests use small stubs (see `internal/device/service_test.go`).
+- `internal/platform/` holds the shared parts: config, database, ent, input,
+  middleware, migration, owner and problem.
+- `cmd/server/main.go` wires it up, and `internal/server.RegisterAPI` mounts
+  the API routes.
+- Route paths are in each domain's `paths.go`. Problem kinds are in
+  `internal/platform/problem/kinds.go`, violation codes in `violations.go`
+  next to it, and device headers in `internal/platform/middleware/headers.go`.
+- `internal/server/routes_test.go` pins every route and the guard in front of
+  it. `internal/arch_test.go` checks that only `repository*.go` imports Ent or
+  the database.
+
+</details>
+
+<details>
+<summary>Change the schema</summary>
+
+1. Edit the Ent schema in `internal/platform/ent/schema/`.
+2. Run `make orm:gen`. CI fails if the generated code is stale.
+3. Run `make migration:gen name=<description>`. Atlas starts a scratch
+   PostgreSQL container, so Podman (or Docker) must be running.
+
+Migrations apply when the server's Docker image starts, so a release migrates
+the live database on its own. `make build` regenerates Ent and Swagger for
+you. Don't edit generated files.
+
+</details>
+
+<details>
+<summary>Every command</summary>
+
+<FilterTable id="make-backend" label="Backend commands" columns={["Command", "What it does"]} rows={commands("backend")} />
+
+</details>
+
+</TabItem>
+<TabItem label="Dashboard">
+
+The React web dashboard. You'll need **Node and npm**.
+
+```bash
+make init
+make review   # the real pages with mock data, no backend or sign-in
+```
+
+There's no local dev server against a backend: the production Clerk key only
+works on the deployed domain. Use `make review`; everything else is tested
+live after deploy.
+
+- The review panel switches scenarios: mixed, empty, offline, no-data, error,
+  loading and signed-out. Rename a monitor to `422` to see the name error. Its
+  **Playground** mirrors the [visual playground](./visual-playground/).
+- `make test` renders every page with the mocks, and fails if the mocks in
+  `src/review/` miss something the app imports from `@/lib/api` or
+  `@clerk/react`.
+- Use the shared tokens and the surface utilities in `src/index.css`, not
+  hard-coded colors. Add shadcn primitives with `npx shadcn@latest add <name>`.
+- To try a real backend, set `VITE_API_URL` and the Clerk key in
+  `.env.production`, then `make deploy`.
+
+<details>
+<summary>Set up Clerk</summary>
+
+In the Clerk dashboard:
+
+1. Enable Google, GitHub and email/password sign-in.
+2. Require email verification, and enable password reset.
+3. Register the production origins and redirect URLs.
+4. Add the same origins to the backend's `CLERK_AUTHORIZED_PARTIES`.
+
+</details>
+
+<details>
+<summary>Every command</summary>
+
+<FilterTable id="make-frontend" label="Dashboard commands" columns={["Command", "What it does"]} rows={commands("frontend")} />
+
+</details>
+
+</TabItem>
+<TabItem label="App">
+
+The Flutter app that pairs monitors and shows readings. You'll need
+**Flutter** and **a real phone**, since simulators can't do Bluetooth.
+
+```bash
+make init
+make dev       # against the backend on this machine (run `make dev` there too)
+make gallery   # the shared screens with mock data; a simulator is fine
+```
+
+- Flutter is pinned in `pubspec.yaml`, and `make init` tells you if yours
+  differs. After upgrading, also try `make build:apk` (Gradle and AGP).
+- Settings come from `env/local.json` and `env/production.json`, compiled in
+  with `--dart-define-from-file`. Clerk publishable keys are public, so these
+  files are committed.
+- `make dev` reaches the backend at this computer's LAN IP, so keep the phone
+  on the same network. Override it with `LOCAL_API_URL=...`. With several
+  phones connected, find one with `make devices` and pass `DEVICE=<id>`.
+- The BLE strings live in `lib/ble/wire.dart`, and `test/ble/wire_test.dart`
+  pins every one. Change them together with the firmware's
+  `src/ble/wire/`. The tests use an in-memory monitor, so no hardware needed.
+- Release builds need an upload key: run `make keystore`, then fill
+  `android/key.properties` from the example. Back the key up.
+- FlutterBluePlus 2.x needs a paid commercial licence for for-profit use. The
+  app's choice is `AppConfig.bleLicense` in `lib/config.dart`.
+
+<details>
+<summary>Every command</summary>
+
+<FilterTable id="make-app" label="App commands" columns={["Command", "What it does"]} rows={commands("app")} />
+
+</details>
+
+</TabItem>
+<TabItem label="Firmware">
+
+Rust on ESP-IDF for the ESP32-S3. You only need
+[rustup](https://rustup.rs): `make init` installs the pinned toolchains,
+`ldproxy` and `espflash`. The first build downloads ESP-IDF, so give it a
+while.
+
+```bash
+make init
+make screens   # the OLED screens as ASCII art, no hardware needed
+make build     # add OLED_CONTROLLER=ssd1306 for an SSD1306 screen
+make flash     # needs a board attached
+```
+
+- Portable logic and its tests live in `src/<area>/mod.rs`, the hardware side
+  in `esp.rs`. `src/board.rs` is the pin map.
+- The display tests fail on anything drawn off the screen or over something
+  else.
+- Flash with `make flash`: it writes the OTA partition table and the rollback
+  bootloader. `cargo run` refuses. More in [Firmware setup](../device/firmware/).
+- On Linux, add `HOST_TARGET=x86_64-unknown-linux-gnu` to `make test`,
+  `make screens` and `make verify`.
+- Online CI runs only the host steps. `make ci`
+  builds the firmware on your machine, or run the **Firmware build** workflow
+  by hand.
+- `make clean` deletes about 8 GB of build output, and the next build
+  downloads ESP-IDF again.
+
+<details>
+<summary>Every command</summary>
+
+<FilterTable id="make-device" label="Firmware commands" columns={["Command", "What it does"]} rows={commands("device")} />
+
+</details>
+
+</TabItem>
+<TabItem label="Hardware">
+
+The KiCad boards. The KiCad files are the source of truth. Open
+`pcb/<board>/<board>.kicad_pro` in **KiCad 10**.
+
+```bash
+make init                 # checks KiCad 10.0.8 and Python
+make checks               # ERC and DRC on every board
+make export BOARD=proto2  # PDFs, Gerbers, BOMs and renders
+```
+
+- On a Mac, run `direnv allow` once first: `.envrc` puts the `kicad-cli`
+  inside KiCad.app on your PATH.
+- Libraries need no setup. They live in `lib/`, and each project finds them
+  through `${KIPRJMOD}`. Adapted parts are saved under their own names, so
+  *Update footprints from library* keeps the changes.
+- Outputs come from `<board>.kicad_jobset` (*File → Jobsets*). `make export`
+  runs the same jobset and adds the rest. It needs `typst`, `zip`, `python3`,
+  and `qpdf` or Python's `pypdf`. It stops on any ERC or DRC message and puts
+  the previous outputs back.
+- Commit KiCad edits and the regenerated outputs together, so the fab files
+  always match the design.
+- Changed a part? Update its hand assembly guide
+  (`proto2-guide.typ`) and rationale (`proto2-rationale.typ`) too; `make export` rebuilds their PDFs.
+- Moved a pin? Also update `src/board.rs` in the device repository and
+  `src/data/wiring.ts` here, which draws the [hardware page](../device/hardware/).
+
+<details>
+<summary>Board libraries</summary>
+
+My parts in `lib/`:
+
+- The devkit, SHT30 and PMS5003 cable socket footprints, and the PMS5003
+  mounting holes (a board-only footprint with a copper keep-out for each
+  screw head). Each socket row is its own footprint, so every reference is one
+  part a board house can fit. The devkit sockets mark its GND pins and its two
+  3V3 pins as joined inside the devkit (KiCad *jumper pad groups*), so they
+  don't need tracks between them.
+- The LCSC, Manufacturer and MPN fields on every part, which
+  `scripts/export.sh` turns into the JLCPCB and PCBWay BOMs.
+- The lying-down capacitor footprints, adapted from KiCad's radial and disc
+  ones, with the body drawn beside the pads and the 3D model laid flat.
+- The arrow and phone-with-Bluetooth icons under the buttons, as board-only
+  footprints you can move.
+- The devkit, sensor and OLED symbols.
+
+Each board's home-etching rules live in its `<board>.kicad_dru`.
+
+</details>
+
+<details>
+<summary>Every command</summary>
+
+<FilterTable id="make-hardware" label="Hardware commands" columns={["Command", "What it does"]} rows={commands("hardware")} />
+
+</details>
+
+</TabItem>
+<TabItem label="Docs">
+
+This site, built with Astro and Starlight. It also owns the design tokens for
+every platform. You'll need **Node and npm**.
+
+```bash
+make init
+make dev          # live reload
+make tokens:sync  # after changing src/data/tokens.json
+```
+
+- `make tokens:sync` regenerates the theme files and AQI bands here and in
+  `../frontend`, `../app` and `../device`. `make verify` fails if they drift.
+- Don't hand-edit the generated API pages or the Swagger snapshot. Each
+  backend release syncs them, and `make api:sync` does it by hand.
+- Shared icons come from `make icons:sync` (needs Flutter and fonttools), and
+  the logo from `make brand:sync`.
+
+<details>
+<summary>Every command</summary>
+
+<FilterTable id="make-docs" label="Docs commands" columns={["Command", "What it does"]} rows={commands("docs")} />
+
+</details>
+
+</TabItem>
+</Tabs>
+
+Stuck? Email me at [hello.zeesh@gmail.com](mailto:hello.zeesh@gmail.com) and
+I'll help.
