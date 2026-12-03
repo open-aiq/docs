@@ -3,11 +3,12 @@
 // has reached the `deploy` branch (merging into deploy is what ships a
 // release).
 //
-// With GITHUB_TOKEN set (CI always has one), it's one GraphQL request for every
-// repository, plus one more when a page needs a file's contents. Without a
-// token (GraphQL needs one) it falls back to one REST call per repository for
-// releases, and nothing is known about deploy, so every version counts as
-// shipped. If GitHub can't be reached at all, pages show their fallbacks.
+// With GITHUB_TOKEN or GH_TOKEN set (CI always has one), it's one GraphQL
+// request for every repository, plus one more when a page needs a file's
+// contents. Without a token (GraphQL needs one) it falls back to one REST
+// call per repository for releases, and nothing is known about deploy, so
+// every version counts as shipped; code references then fail when strict. If
+// GitHub can't be reached at all, pages show their fallbacks.
 import registry from '../data/versions.json'
 import { githubGet } from './github'
 
@@ -32,7 +33,7 @@ export type RepoData = {
 }
 
 const DEPLOY = 'deploy'
-const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN
+const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN
 const repos = [...new Set(Object.values(registry.components).map((c) => c.repo))]
 
 async function graphql<T>(query: string, what: string): Promise<T | null> {
