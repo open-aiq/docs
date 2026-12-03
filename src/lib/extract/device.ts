@@ -39,9 +39,12 @@ const REPLY_SECTIONS: [string, BleKind][] = [
 // Reply helpers worth a row: their doc starts with the line they build.
 const REPLY_HELPERS = ['ok_set']
 
-function kindOf(section: string | null, sections: [string, BleKind][], fallback: BleKind | null): BleKind | null {
-  if (section === null) return fallback
-  return sections.find(([prefix]) => section.startsWith(prefix))?.[1] ?? fallback
+// The kind a section comment holds. Items above every section comment get
+// `beforeSections`; an unknown section gets null, so a new comment can't
+// quietly file setters as commands.
+function kindOf(section: string | null, sections: [string, BleKind][], beforeSections: BleKind | null): BleKind | null {
+  if (section === null) return beforeSections
+  return sections.find(([prefix]) => section.startsWith(prefix))?.[1] ?? null
 }
 
 export async function bleProtocol(read: Reader): Promise<{ service: BleService; lines: BleLine[] }> {
@@ -55,7 +58,8 @@ export async function bleProtocol(read: Reader): Promise<{ service: BleService; 
   for (const [prefix] of COMMAND_SECTIONS)
     if (!commands.some((c) => c.section?.startsWith(prefix))) throw new RefError(`${where(commandRs)}: no \`// ${prefix} ...\` section comment`)
   for (const item of commands) {
-    const kind = kindOf(item.section, COMMAND_SECTIONS, 'Command')!
+    const kind = kindOf(item.section, COMMAND_SECTIONS, 'Command')
+    if (!kind) throw new RefError(`${where(commandRs)}: \`${item.name}\` is under \`// ${item.section}\`, which isn't a known section comment`)
     lines.push({ kind, wire: rustString(commandRs, item), meaning: unlink(documented(commandRs, item)), url: blobUrl(commandRs, item.line) })
   }
 
