@@ -76,10 +76,11 @@ feat(release): cut releases on release branches
 - **READMEs are link stubs.** Each code repository's README is a title, one
   optional line and links back here, and its CI fails if it grows. Every fact
   lives on this site.
-- **Code facts come from the code.** The command lists, BLE lines, timings,
-  pins and file links here are read from each repository at its latest
-  shipped release, so a rename that breaks one fails the docs build. To see it
-  before you release, run `make refs:check REF=main` in the docs repository.
+- **Some code facts come from the code.** The command lists, BLE lines, NVS
+  keys, timings, pins and code links on this site are read from each code
+  repository at its latest shipped release, so a rename that breaks one fails
+  the docs build. To see it before you release, run
+  `make refs:check REF=main` in the docs repository.
 
 ## Each repository
 
