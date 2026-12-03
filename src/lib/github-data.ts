@@ -164,13 +164,20 @@ export function latestShipped(repo: string, known = false): Release | null {
   const data = repoData.get(repo)
   if (known && (data?.tags == null || data.hasDeploy == null))
     throw new Error(`${repo}: GitHub didn't say which tags deploy contains (GraphQL needs GITHUB_TOKEN), so the shipped release is unknown`)
-  const shipped = (tag: string) =>
-    known ? data!.hasDeploy === false || data!.tags!.find((t) => t.name === tag)?.merged === true : isShipped(repo, tag)
-  return (
-    publishedReleases(repo)
-      ?.filter((r) => !r.prerelease && shipped(r.tag_name))
-      .sort((a, b) => b.published_at.localeCompare(a.published_at))[0] ?? null
-  )
+  const newestFirst = (publishedReleases(repo) ?? [])
+    .filter((r) => !r.prerelease)
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))
+  if (!known) return newestFirst.find((r) => isShipped(repo, r.tag_name)) ?? null
+  if (data!.hasDeploy === false) return newestFirst[0] ?? null
+  // Newest first: skip a release known not to be on deploy, and stop on one
+  // whose tag is missing or unchecked, rather than read an older one.
+  for (const release of newestFirst) {
+    const merged = data!.tags!.find((t) => t.name === release.tag_name)?.merged ?? null
+    if (merged === true) return release
+    if (merged === null)
+      throw new Error(`${repo}: can't tell whether ${release.tag_name} is on deploy (tag missing or not compared)`)
+  }
+  return null
 }
 
 // A file's text at a tag: one small GraphQL request, or one REST call
