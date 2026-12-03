@@ -3,14 +3,17 @@ title: Telemetry and display
 description: Sampling, uploads and the OLED screens.
 ---
 
-import { timings } from '../../../data/device-timing'
+import CodeRef from '../../../components/CodeRef.astro'
+import { timing, timings } from '../../../data/device-timing'
 
-The monitor reads temperature and humidity every **20 seconds**. The particle
-sensor works in short bursts instead: every 5 minutes it wakes, settles for
-30 s, and the firmware averages every reading from the next 30 s. Then it rests, which
-helps it last longer. [The particle sensor](../particle-sensor/) explains why.
+The monitor reads temperature and humidity every
+**{timing('CLIMATE_INTERVAL_MS')}**. The particle sensor works in short bursts
+instead: every {timing('PMS_CYCLE_MS')} it wakes, settles for
+{timing('PMS_WARM_UP_MS')}, and the firmware averages every reading from the
+next {timing('PMS_SAMPLE_MS')}. Then it rests, which helps it last longer.
+[The particle sensor](../particle-sensor/) explains why.
 
-Every **10 minutes** the monitor averages the window (two bursts, about 26
+Every **{timing('UPLOAD_INTERVAL_MS')}** the monitor averages the window (two bursts, about 26
 particle readings), recomputes AQI from those averages, and uploads one
 reading. Uploads go out while the sensor rests, and the first one follows the
 first burst, about a minute after boot.
@@ -27,11 +30,13 @@ first burst, about a minute after boot.
       <tr>
         <td><code>{timing.name}</code></td>
         <td>{timing.value}</td>
-        <td>{timing.meaning}</td>
+        <td>{timing.meaning.split('`').map((part, i) => (i % 2 ? <code>{part}</code> : part))}</td>
       </tr>
     ))}
   </tbody>
 </table>
+
+Read from <CodeRef component="firmware" path="src/sensors/schedule.rs" />.
 
 </details>
 
