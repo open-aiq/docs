@@ -1,0 +1,18 @@
+---
+// An inline link to code at the component's latest shipped release:
+// `path:line` when a symbol is given, else the file. Resolved at build time, so
+// a renamed file or symbol fails the build in CI (see lib/code-ref.ts).
+// `make refs:check` finds these by their literal props, so keep them literal.
+import { codeRef, type Component } from '../lib/code-ref'
+
+interface Props {
+  component: Component
+  path: string
+  symbol?: string
+}
+
+const { component, path, symbol } = Astro.props
+const ref = await codeRef(component, path, symbol)
+---
+
+{ref ? <a href={ref.url}><code>{ref.label}</code></a> : <code>{symbol ? `${path} (${symbol})` : path}</code>}
