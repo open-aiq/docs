@@ -50,15 +50,21 @@ async function github(path) {
 }
 
 // The newest published, non-prerelease release that deploy contains, as
-// src/lib/github-data.ts decides it. A repository without deploy ships
-// every release.
+// latestShipped(repo, true) in src/lib/github-data.ts decides it. A
+// repository without a deploy branch ships every release. Anything unknown
+// throws: a missing release list, or a tag deploy can't be compared with.
 async function latestShipped(repo) {
-  const releases = ((await github(`/repos/${repo}/releases?per_page=100`)) ?? [])
+  const list = await github(`/repos/${repo}/releases?per_page=100`)
+  if (!list) throw new RefError(`${repo}: GitHub has no release list for it`)
+  const releases = list
     .filter((r) => !r.draft && !r.prerelease)
     .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
+  const hasDeploy = (await github(`/repos/${repo}/branches/deploy`)) !== null
   for (const release of releases) {
-    const compare = await github(`/repos/${repo}/compare/${release.tag_name}...deploy`)
-    if (!compare || compare.status === 'ahead' || compare.status === 'identical') return release.tag_name
+    if (!hasDeploy) return release.tag_name
+    const compare = await github(`/repos/${repo}/compare/${encodeURIComponent(release.tag_name)}...deploy`)
+    if (!compare) throw new RefError(`${repo}: can't compare ${release.tag_name} with deploy (is the tag missing?)`)
+    if (compare.status === 'ahead' || compare.status === 'identical') return release.tag_name
   }
   throw new RefError(`${repo} has no shipped release`)
 }

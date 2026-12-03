@@ -80,7 +80,7 @@ async function loadAll(): Promise<Map<string, RepoData>> {
         const [owner, name] = repo.split('/')
         return `r${i}: repository(owner: "${owner}", name: "${name}") {
           deploy: ref(qualifiedName: "refs/heads/${DEPLOY}") { name }
-          tags: refs(refPrefix: "refs/tags/", first: 100) {
+          tags: refs(refPrefix: "refs/tags/", first: 100, orderBy: { field: TAG_COMMIT_DATE, direction: DESC }) {
             nodes { name compare(headRef: "refs/heads/${DEPLOY}") { status } }
           }
           releasePrs: pullRequests(baseRefName: "${DEPLOY}", states: OPEN, first: 50) {
@@ -155,11 +155,22 @@ export const releasePr = (repo: string, tag: string) => repoData.get(repo)?.rele
 export const shippedTags = (repo: string) =>
   repoData.get(repo)?.tags?.filter((t) => t.merged === true).map((t) => t.name) ?? []
 
-// The newest published, non-prerelease release that has shipped.
-export const latestShipped = (repo: string) =>
-  publishedReleases(repo)
-    ?.filter((r) => !r.prerelease && isShipped(repo, r.tag_name))
-    .sort((a, b) => b.published_at.localeCompare(a.published_at))[0] ?? null
+// The newest published, non-prerelease release that has shipped. With
+// `known`, a release counts only when deploy is known to contain its tag (or
+// the repository has no deploy branch), and unknown deploy data throws: code
+// references use this in CI, where a guess could read unshipped code.
+export function latestShipped(repo: string, known = false): Release | null {
+  const data = repoData.get(repo)
+  if (known && (data?.tags == null || data.hasDeploy == null))
+    throw new Error(`${repo}: GitHub didn't say which tags deploy contains (GraphQL needs GITHUB_TOKEN), so the shipped release is unknown`)
+  const shipped = (tag: string) =>
+    known ? data!.hasDeploy === false || data!.tags!.find((t) => t.name === tag)?.merged === true : isShipped(repo, tag)
+  return (
+    publishedReleases(repo)
+      ?.filter((r) => !r.prerelease && shipped(r.tag_name))
+      .sort((a, b) => b.published_at.localeCompare(a.published_at))[0] ?? null
+  )
+}
 
 // A file's text at a tag: one small GraphQL request, or one REST call
 // without a token.

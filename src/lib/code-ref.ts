@@ -24,7 +24,12 @@ export function refFor(component: Component): { repo: string; ref: string } {
   const repo = registry.components[component]?.repo
   if (!repo) throw new RefError(`no component \`${component}\` in src/data/versions.json`)
   if (override) return { repo, ref: override }
-  const release = latestShipped(repo)
+  let release
+  try {
+    release = latestShipped(repo, strict)
+  } catch (error) {
+    throw new RefError(error instanceof Error ? error.message : String(error))
+  }
   if (!release) throw new RefError(`${repo} has no shipped release, or GitHub couldn't be reached`)
   return { repo, ref: release.tag_name }
 }
