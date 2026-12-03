@@ -105,7 +105,12 @@ async function pageRefs() {
 }
 
 const only = values.component ? (aliases[values.component] ?? values.component) : null
-if (only && !extractors[only]) {
+// A branch, tag or commit: letters, digits and . _ / -, not starting with -.
+if (values.ref !== undefined && !/^[A-Za-z0-9._][A-Za-z0-9._/-]*$/.test(values.ref)) {
+  console.error(`--ref \`${values.ref}\` isn't a branch, tag or commit SHA.`)
+  process.exit(1)
+}
+if (only && !Object.hasOwn(extractors, only)) {
   console.error(`Unknown component \`${values.component}\`. Use one of: ${Object.keys(extractors).join(', ')}, device.`)
   process.exit(1)
 }

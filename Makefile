@@ -59,8 +59,10 @@ links\:check:
 	$(NPM) run check:links
 
 ## refs:check: Check every code reference (extractors and <CodeRef>) at the shipped tags — make refs:check [REF=main] [component=firmware]
+# REF and component reach the script through the environment, quoted, never
+# pasted into the shell line, so a value can't run a command.
 refs\:check:
-	node scripts/check-refs.mjs $(if $(REF),--ref $(REF)) $(if $(component),--component $(component))
+	node scripts/check-refs.mjs $${REF:+--ref "$$REF"} $${component:+--component "$$component"}
 
 ##.
 ## api:sync: Copy the backend Swagger snapshot and problem catalog — make api:sync [TAG=v0.4.4 | SWAGGER=../backend/docs/swagger.yaml]
