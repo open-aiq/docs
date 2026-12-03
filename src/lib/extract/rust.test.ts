@@ -118,3 +118,8 @@ test('throws on a table row it can\'t read', () => {
 test('reads a pub static mut', () => {
   assert.deepEqual(rustConsts(src('/// C.\npub static mut COUNT: u32 = 0;')).map((c) => c.name), ['COUNT'])
 })
+
+test('skips a pub const fn', () => {
+  const source = src(['pub const fn limit() -> usize {', '    4', '}', '/// A.', 'pub const A: u32 = 1;'].join('\n'))
+  assert.deepEqual(rustConsts(source).map((c) => c.name), ['A'])
+})
