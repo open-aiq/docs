@@ -214,9 +214,9 @@ make gallery   # the shared screens with mock data; a simulator is fine
 - `make dev` reaches the backend at this computer's LAN IP, so keep the phone
   on the same network. Override it with `LOCAL_API_URL=...`. With several
   phones connected, find one with `make devices` and pass `DEVICE=<id>`.
-- The BLE strings live in `lib/ble/wire.dart`, and `test/ble/wire_test.dart`
+- The BLE strings live in `lib/ble/ble_wire.dart`, and `test/ble/ble_wire_test.dart`
   pins every one. Change them together with the firmware's
-  `src/ble/wire/`. The tests use an in-memory monitor, so no hardware needed.
+  `src/ble/ble_wire/`. The tests use an in-memory monitor, so no hardware needed.
 - Release builds need an upload key: run `make keystore`, then fill
   `android/key.properties` from the example. Back the key up.
 - FlutterBluePlus 2.x needs a paid commercial license for for-profit use. The
