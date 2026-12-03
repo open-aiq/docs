@@ -83,10 +83,13 @@ export function rustConsts(source: Source): RustConst[] {
 // The doc of a `pub fn`, or throws.
 export function rustFnDoc(source: Source, name: string): { doc: string; line: number } {
   const lines = linesOf(source)
-  const index = lines.findIndex((line) => new RegExp(String.raw`^pub fn ${name}\b`).test(line))
+  const index = lines.findIndex((line) => new RegExp(String.raw`^pub(\([^)]*\))?\s+fn\s+${name}\b`).test(line))
   if (index < 0) throw new RefError(`${where(source)}: no \`pub fn ${name}\``)
+  // Attributes such as `#[must_use]` may sit between the doc and the fn.
+  let i = index - 1
+  while (i >= 0 && /^#\[/.test(lines[i])) i--
   const doc: string[] = []
-  for (let i = index - 1; i >= 0 && /^\/\/\//.test(lines[i]); i--) doc.unshift(lines[i].replace(/^\/\/\/ ?/, ''))
+  for (; i >= 0 && /^\/\/\//.test(lines[i]); i--) doc.unshift(lines[i].replace(/^\/\/\/ ?/, ''))
   if (!doc.length) throw new RefError(`${where(source)}: \`pub fn ${name}\` has no doc comment`)
   return { doc: joinDoc(doc), line: index + 1 }
 }
@@ -99,14 +102,18 @@ export function rustTable(source: Source, macro: string): RustTableRow[] {
   const rows: RustTableRow[] = []
   let doc: string[] = []
   for (let i = start + 1; i < lines.length; i++) {
-    const line = lines[i].trim()
-    if (line === '}') break
-    const docLine = /^\/\/\/ ?(.*)$/.exec(line)
+    const raw = lines[i].trim()
+    const docLine = /^\/\/\/ ?(.*)$/.exec(raw)
     if (docLine) {
       doc.push(docLine[1])
       continue
     }
-    const row = /^(\w+) => "([^"]*)",$/.exec(line)
+    // Plain comments and blank lines carry no row.
+    const line = stripComment(lines[i]).trim()
+    if (line === '') continue
+    if (line === '}') break
+    // The last row may leave out its comma.
+    const row = /^(\w+) => "([^"]*)",?$/.exec(line)
     if (!row) throw new RefError(`${where(source)}: line ${i + 1} of \`${macro}!\` isn't \`Variant => "TEXT",\``)
     rows.push({ variant: row[1], value: row[2], doc: joinDoc(doc), line: i + 1 })
     doc = []

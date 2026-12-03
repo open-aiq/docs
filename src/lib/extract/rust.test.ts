@@ -2,7 +2,7 @@
 // `make verify`). Each case is a shape the firmware could reasonably take.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { rustConsts, rustInteger, rustString, rustStrings, rustTable, stripComment } from './rust.ts'
+import { rustConsts, rustFnDoc, rustInteger, rustString, rustStrings, rustTable, stripComment } from './rust.ts'
 import type { Source } from './source.ts'
 
 const src = (text: string): Source => ({ repo: 'open-aiq/device', ref: 'main', path: 'src/x.rs', text })
@@ -97,4 +97,20 @@ test('throws on a pub const it can\'t read', () => {
 
 test('ignores private consts and indented items', () => {
   assert.deepEqual(rustConsts(src('const _: () = assert!(true);\nimpl X {\n    pub const Y: u8 = 1;\n}')), [])
+})
+
+test('reads a fn doc across attributes such as #[must_use]', () => {
+  const source = src(['/// `OK:SET`, after a setter.', '#[must_use]', 'pub fn ok_set() -> &str {'].join('\n'))
+  assert.deepEqual(rustFnDoc(source, 'ok_set'), { doc: '`OK:SET`, after a setter.', line: 3 })
+})
+
+test('reads table rows with comments, blank lines and no last comma', () => {
+  const source = src(
+    ['error_codes! {', '    /// Bad.', '    Bad => "BAD", // since v1', '', '    // Storage.', '    /// Full.', '    Full => "FULL"', '}'].join('\n'),
+  )
+  assert.deepEqual(rustTable(source, 'error_codes').map((r) => [r.variant, r.value, r.doc]), [['Bad', 'BAD', 'Bad.'], ['Full', 'FULL', 'Full.']])
+})
+
+test('throws on a table row it can\'t read', () => {
+  assert.throws(() => rustTable(src('error_codes! {\n    Bad => BAD,\n}'), 'error_codes'), { name: 'RefError', message: /line 2/ })
 })
