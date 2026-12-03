@@ -111,7 +111,7 @@ brand\:check:
 	$(NPM) run check:brand
 
 ##.
-## verify: Run versions:check, tokens:check, brand:check, refs:check, types:check, build and links:check
+## verify: Run the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build and links:check
 verify:
 	$(NPM) run validate
 
