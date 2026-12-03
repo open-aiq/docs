@@ -114,3 +114,7 @@ test('reads table rows with comments, blank lines and no last comma', () => {
 test('throws on a table row it can\'t read', () => {
   assert.throws(() => rustTable(src('error_codes! {\n    Bad => BAD,\n}'), 'error_codes'), { name: 'RefError', message: /line 2/ })
 })
+
+test('reads a pub static mut', () => {
+  assert.deepEqual(rustConsts(src('/// C.\npub static mut COUNT: u32 = 0;')).map((c) => c.name), ['COUNT'])
+})

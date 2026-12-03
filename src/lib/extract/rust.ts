@@ -37,8 +37,8 @@ export function stripComment(line: string): string {
 
 // The start of a public item at the top level: `pub const`, `pub static`,
 // with any visibility such as `pub(crate)`.
-const PUB_ITEM = /^pub(?:\([^)]*\))?\s+(?:const|static)\s+\w+/
-const PUB_ITEM_PARTS = /^pub(?:\([^)]*\))?\s+(?:const|static)\s+(\w+)\s*:\s*([^=]+?)\s*=\s*(.+);$/s
+const PUB_ITEM = /^pub(?:\([^)]*\))?\s+(?:const|static(?:\s+mut)?)\s+\w+/
+const PUB_ITEM_PARTS = /^pub(?:\([^)]*\))?\s+(?:const|static(?:\s+mut)?)\s+(\w+)\s*:\s*([^=]+?)\s*=\s*(.+);$/s
 
 // Every top-level `pub const` or `pub static`, with its doc and section.
 // rustfmt may wrap one over several lines, and it may end in a `//` comment.
