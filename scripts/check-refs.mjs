@@ -1,0 +1,143 @@
+// Checks every code reference the site makes: runs each extractor in
+// src/lib/extract/ and resolves each <CodeRef> on the pages, against each
+// component's latest shipped release, or a ref you pick. It's the same parsing
+// the build runs, without the build, so it's quick enough for every code push.
+//
+//   node scripts/check-refs.mjs [--ref main] [--component firmware]
+//
+// Without --ref it reads CODE_REF, as the build does, then each latest
+// shipped release.
+//
+// Exits 1 and names each broken reference. GITHUB_TOKEN, GH_TOKEN or a
+// signed-in `gh` lifts the anonymous rate limit.
+import { execFileSync } from 'node:child_process'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { bleProtocol, deviceTimings, nvsLayout } from '../src/lib/extract/device.ts'
+import { makeHelp } from '../src/lib/extract/make.ts'
+import { boardPins } from '../src/lib/extract/pins.ts'
+import { lineOf, RefError } from '../src/lib/extract/source.ts'
+
+const { values } = parseArgs({ options: { ref: { type: 'string' }, component: { type: 'string' } } })
+const registry = JSON.parse(await readFile('src/data/versions.json', 'utf8'))
+const ghToken = () => {
+  try {
+    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ghToken()
+const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'open-aiq-docs', ...(token && { Authorization: `Bearer ${token}` }) }
+
+// What each component is checked for, beyond its <CodeRef>s.
+const extractors = {
+  firmware: { 'BLE lines': async (r) => (await bleProtocol(r)).lines, 'NVS rows': nvsLayout, timings: deviceTimings, 'pin lines': async (r) => (await boardPins(r)).lines, 'make targets': makeHelp },
+  backend: { 'make targets': makeHelp },
+  frontend: { 'make targets': makeHelp },
+  app: { 'make targets': makeHelp },
+  hardware: { 'make targets': makeHelp },
+  docs: { 'make targets': makeHelp },
+}
+const aliases = { device: 'firmware' }
+
+async function github(path) {
+  const response = await fetch(`https://api.github.com${path}`, { headers })
+  if (response.status === 404) return null
+  if (!response.ok) throw new RefError(`GitHub ${path}: HTTP ${response.status}`)
+  return response.json()
+}
+
+// The newest published, non-prerelease release that deploy contains, as
+// src/lib/github-data.ts decides it. A repository without deploy ships
+// every release.
+async function latestShipped(repo) {
+  const releases = ((await github(`/repos/${repo}/releases?per_page=100`)) ?? [])
+    .filter((r) => !r.draft && !r.prerelease)
+    .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
+  for (const release of releases) {
+    const compare = await github(`/repos/${repo}/compare/${release.tag_name}...deploy`)
+    if (!compare || compare.status === 'ahead' || compare.status === 'identical') return release.tag_name
+  }
+  throw new RefError(`${repo} has no shipped release`)
+}
+
+function reader(component, repo, ref) {
+  return async (path) => {
+    if (component === 'docs') return { repo, ref, path, text: await readFile(path, 'utf8').catch(() => { throw new RefError(`${repo} ${path} at ${ref}: no such file`) }) }
+    const file = await github(`/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`)
+    if (!file || Array.isArray(file) || file.content === undefined) throw new RefError(`${repo} ${path} at ${ref}: no such file`)
+    return { repo, ref, path, text: Buffer.from(file.content, 'base64').toString('utf8') }
+  }
+}
+
+// Every <CodeRef ... /> on the pages, by its literal props.
+async function pageRefs() {
+  const refs = []
+  const problems = []
+  async function walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) await walk(path)
+      else if (/\.(mdx|astro)$/.test(entry.name)) {
+        const text = await readFile(path, 'utf8')
+        for (const [tag] of text.matchAll(/<CodeRef\b[^>]*\/>/g)) {
+          const prop = (name) => new RegExp(String.raw`\b${name}="([^"]*)"`).exec(tag)?.[1]
+          const [component, file] = [prop('component'), prop('path')]
+          if (!component || !file || /\{/.test(tag)) problems.push(`${path}: ${tag} needs literal component and path props`)
+          else refs.push({ page: path, component, path: file, symbol: prop('symbol') })
+        }
+      }
+    }
+  }
+  await walk('src/content')
+  return { refs, problems }
+}
+
+const only = values.component ? (aliases[values.component] ?? values.component) : null
+if (only && !extractors[only]) {
+  console.error(`Unknown component \`${values.component}\`. Use one of: ${Object.keys(extractors).join(', ')}, device.`)
+  process.exit(1)
+}
+
+const { refs, problems: failures } = await pageRefs()
+for (const component of Object.keys(extractors)) {
+  if (only && component !== only) continue
+  const repo = component === 'docs' ? 'open-aiq/docs' : registry.components[component].repo
+  let ref
+  try {
+    ref = component === 'docs' ? 'main' : (values.ref || process.env.CODE_REF || (await latestShipped(repo)))
+  } catch (error) {
+    failures.push(`${component}: ${error.message}`)
+    continue
+  }
+  const read = reader(component, repo, ref)
+  const found = []
+  for (const [what, run] of Object.entries(extractors[component])) {
+    try {
+      found.push(`${(await run(read)).length} ${what}`)
+    } catch (error) {
+      failures.push(`${component}: ${error.message}`)
+    }
+  }
+  const mine = refs.filter((r) => r.component === component)
+  for (const r of mine) {
+    try {
+      const source = await read(r.path)
+      if (r.symbol) lineOf(source, r.symbol)
+    } catch (error) {
+      failures.push(`${r.page}: <CodeRef> ${error.message}`)
+    }
+  }
+  console.log(`${component} at ${ref}: ${[...found, `${mine.length} page refs`].join(', ')}`)
+}
+for (const r of refs) if (!extractors[r.component]) failures.push(`${r.page}: <CodeRef> names unknown component \`${r.component}\``)
+
+if (failures.length) {
+  console.error(`\n${failures.length} broken reference(s):`)
+  for (const failure of failures) console.error(`  - ${failure}`)
+  console.error('\nFix the docs to match the code (the code wins), or the code if it broke a contract.')
+  process.exit(1)
+}
+console.log('\nEvery code reference resolves.')

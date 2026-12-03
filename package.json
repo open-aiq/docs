@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "check": "astro check",
-    "validate": "npm run check:node && npm run check:versions && npm run check:tokens && npm run check:brand && npm run check && npm run build && npm run check:links",
+    "validate": "npm run check:node && npm run check:versions && npm run check:tokens && npm run check:brand && npm run check:refs && npm run check && npm run build && npm run check:links",
     "build": "astro build",
     "preview": "astro preview",
     "sync:api": "node scripts/sync-api.mjs",
@@ -20,7 +20,8 @@
     "check:tokens": "node scripts/build-tokens.mjs --check",
     "sync:brand": "node scripts/build-brand.mjs",
     "check:brand": "node scripts/build-brand.mjs --check",
-    "check:links": "node scripts/check-links.mjs"
+    "check:links": "node scripts/check-links.mjs",
+    "check:refs": "node scripts/check-refs.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "0.42.0",
