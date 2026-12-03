@@ -78,8 +78,9 @@ function reader(component, repo, ref) {
   }
 }
 
-// Every <CodeRef ... /> on the pages, by its literal props, and every
-// timing('NAME') the prose reads from src/data/device-timing.ts.
+// Every <CodeRef ...> in the pages and components under src/, by its literal
+// props (single or double quoted), and every timing('NAME') the prose reads
+// from src/data/device-timing.ts.
 async function pageRefs() {
   const refs = []
   const timings = []
@@ -90,8 +91,11 @@ async function pageRefs() {
       if (entry.isDirectory()) await walk(path)
       else if (/\.(mdx|astro)$/.test(entry.name)) {
         const text = await readFile(path, 'utf8')
-        for (const [tag] of text.matchAll(/<CodeRef\b[^>]*\/>/g)) {
-          const prop = (name) => new RegExp(String.raw`\b${name}="([^"]*)"`).exec(tag)?.[1]
+        for (const [tag] of text.matchAll(/<CodeRef\b[^>]*>/g)) {
+          const prop = (name) => {
+            const match = new RegExp(String.raw`\b${name}=(?:"([^"]*)"|'([^']*)')`).exec(tag)
+            return match ? (match[1] ?? match[2]) : undefined
+          }
           const [component, file] = [prop('component'), prop('path')]
           if (!component || !file || /\{/.test(tag)) problems.push(`${path}: ${tag} needs literal component and path props`)
           else refs.push({ page: path, component, path: file, symbol: prop('symbol') })
@@ -100,7 +104,7 @@ async function pageRefs() {
       }
     }
   }
-  await walk('src/content')
+  await walk('src')
   return { refs, timings, problems }
 }
 
