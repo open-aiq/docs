@@ -21,7 +21,8 @@ export type RustTableRow = { variant: string; value: string; doc: string; line: 
 const joinDoc = (lines: string[]) => lines.join(' ').replace(/\s+/g, ' ').trim()
 
 // The line without a trailing `// comment`. A `//` inside a string literal
-// (a URL, say) stays.
+// (a URL, say) stays, and a `"` inside a char literal (`'"'`) starts no
+// string.
 export function stripComment(line: string): string {
   let inString = false
   for (let i = 0; i < line.length; i++) {
@@ -29,6 +30,11 @@ export function stripComment(line: string): string {
     if (inString) {
       if (char === '\\') i++
       else if (char === '"') inString = false
+    } else if (char === "'") {
+      // A char literal such as 'a', '\\'' or '\\u{1F600}'; a lifetime has
+      // no closing quote, so it's left alone.
+      const literal = /^'(?:\\u\{[0-9a-fA-F]+\}|\\.|[^\\'])'/.exec(line.slice(i))
+      if (literal) i += literal[0].length - 1
     } else if (char === '"') inString = true
     else if (char === '/' && line[i + 1] === '/') return line.slice(0, i).trimEnd()
   }
@@ -72,7 +78,12 @@ export function rustConsts(source: Source): RustConst[] {
       const start = i
       const parts = [stripComment(line).trim()]
       while (!parts[parts.length - 1].endsWith(';') && i + 1 < lines.length) parts.push(stripComment(lines[++i]).trim())
-      const item = PUB_ITEM_PARTS.exec(parts.filter(Boolean).join(' '))
+      const joined = parts.filter(Boolean).join(' ')
+      // A literal it misread (a raw string, say) would swallow the next
+      // item; stop rather than drop it.
+      if (/\bpub(?:\([^)]*\))?\s+(?:const|static)\s/.test(joined.slice(1)))
+        throw new RefError(`${where(source)}: line ${start + 1} runs into the next item; is a literal on it unusual?`)
+      const item = PUB_ITEM_PARTS.exec(joined)
       if (!item) throw new RefError(`${where(source)}: line ${start + 1} starts a \`pub const\` that can't be read as \`pub const NAME: Type = value;\``)
       consts.push({ name: item[1], type: item[2].trim(), raw: item[3].trim(), doc: joinDoc(doc), section, line: start + 1 })
     }

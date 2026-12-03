@@ -123,3 +123,15 @@ test('skips a pub const fn', () => {
   const source = src(['pub const fn limit() -> usize {', '    4', '}', '/// A.', 'pub const A: u32 = 1;'].join('\n'))
   assert.deepEqual(rustConsts(source).map((c) => c.name), ['A'])
 })
+
+test('a quote in a char literal starts no string', () => {
+  const source = src(['/// Q.', `pub const Q: char = '"'; // note`, '/// N.', 'pub const NEXT: u32 = 5;'].join('\n'))
+  assert.deepEqual(rustConsts(source).map((c) => [c.name, c.raw]), [['Q', `'"'`], ['NEXT', '5']])
+  assert.equal(stripComment(`pub const E: char = '\\''; // x`), `pub const E: char = '\\'';`)
+  assert.equal(stripComment(`pub const S: &'static str = "a"; // x`), `pub const S: &'static str = "a";`)
+})
+
+test('throws when a misread literal swallows the next item', () => {
+  const source = src(['pub const R: &str = r#"a"b"#; // x', 'pub const N: u32 = 5;'].join('\n'))
+  assert.throws(() => rustConsts(source), { name: 'RefError' })
+})
