@@ -35,12 +35,26 @@ export const linesOf = (source: Pick<Source, 'text'>) => source.text.split(/\r?\
 // The 1-based line where `symbol` is defined: a declaration in Rust, Go,
 // Dart or JavaScript, or a make target. Only a definition counts, so a
 // rename fails even while old mentions linger.
+//
+// Top-level declarations count with any keyword. Indented ones count only as
+// members (`fn`, `const`, `static`, `final`), never as a local `let` or `var`
+// left behind after the real one was renamed. Up to two words (a modifier or
+// a type) may sit between the keyword and the name, as in Dart's
+// `static const String name`.
 export function lineOf(source: Source, symbol: string): number {
   const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const lines = linesOf(source)
-  const definition = new RegExp(String.raw`^\s*(pub(\([^)]*\))?\s+)?(export\s+)?(const|static|fn|struct|enum|type|mod|func|var|let|class|final|function|interface)\s+(\S+\s+)?${escaped}\b`)
-  const make = new RegExp(String.raw`^${escaped}:`)
-  for (const re of [definition, make]) {
+  const prefix = String.raw`(pub(\([^)]*\))?\s+)?(export\s+)?(default\s+)?(async\s+)?`
+  // Words without `:` or `=`, so `const A: B` or `let a = b` can't count as
+  // defining B or b.
+  const between = String.raw`([\w<>\[\]?.&*]+\s+){0,2}`
+  const topLevel = new RegExp(String.raw`^${prefix}(const|static|fn|struct|enum|trait|type|mod|func|var|let|class|final|function|interface)\s+${between}${escaped}\b`)
+  const member = new RegExp(String.raw`^\s+${prefix}(const|static|fn|final)\s+${between}${escaped}\b`)
+  // A Go method: `func (s *Server) Name(`.
+  const goMethod = new RegExp(String.raw`^func\s+\([^)]*\)\s+${escaped}\b`)
+  // A make target, whose `:` may be escaped as `\:` in the rule.
+  const make = new RegExp(String.raw`^${escaped.replace(/:/g, String.raw`\\?:`)}:`)
+  for (const re of [topLevel, member, goMethod, make]) {
     const index = lines.findIndex((line) => re.test(line))
     if (index >= 0) return index + 1
   }
