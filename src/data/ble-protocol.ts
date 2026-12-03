@@ -2,7 +2,7 @@
 // the monitor sends back.
 //
 // Hand-kept for now, copied exactly from open-aiq/device
-// `src/ble/wire/{command,reply,error,service}.rs`. A later change replaces
+// `src/ble/ble_wire/{command,reply,error,service}.rs`. A later change replaces
 // this file with an extractor that reads those files at the latest shipped
 // firmware tag, so don't add facts here that the firmware doesn't state.
 //
@@ -27,7 +27,7 @@ export const service = {
 }
 
 export const lines: BleLine[] = [
-  // Commands (src/ble/wire/command.rs).
+  // Commands (src/ble/ble_wire/command.rs).
   { kind: 'Command', wire: 'PING', meaning: 'Checks the link is alive. Reply: `PONG`.' },
   { kind: 'Command', wire: 'STATUS', meaning: 'One-line WiFi summary. Reply: `WiFi: connected IP: <ip>`, or `WiFi: disconnected IP: 0.0.0.0`.' },
   { kind: 'Command', wire: 'INFO', meaning: 'Everything the app shows about the monitor. Reply: `INFO_BEGIN`, `FW:<ver>`, `MAC:<hex>`, `DEVID:<id>`, `DEVKEY_SET:0/1`, `WIFI:connected/disconnected`, `SSID:<ssid>`, `IP:<ip>`, `LAST_UPLOAD:<http>,<secs ago>` or `LAST_UPLOAD:none`, `INFO_END`.' },
@@ -48,7 +48,7 @@ export const lines: BleLine[] = [
   { kind: 'Setter', wire: 'DEVID', meaning: 'The device ID from the dashboard (`dev_...`). Reply: `OK: DEVID set to <id>`.' },
   { kind: 'Setter', wire: 'DEVKEY', meaning: 'The device key from the dashboard (`sk_...`). Never echoed. Reply: `OK: device key set`.' },
 
-  // Whole reply lines (src/ble/wire/reply.rs).
+  // Whole reply lines (src/ble/ble_wire/reply.rs).
   { kind: 'Reply', wire: 'PONG', meaning: 'Answers `PING`.' },
   { kind: 'Reply', wire: 'INFO_BEGIN', meaning: 'Opens the `INFO` block.' },
   { kind: 'Reply', wire: 'INFO_END', meaning: 'Closes the `INFO` block.' },
@@ -98,7 +98,7 @@ export const lines: BleLine[] = [
   { kind: 'Value', wire: 'WIFI', meaning: '`SAVE_FAILED:WIFI`: saved, but WiFi didn\'t connect.' },
   { kind: 'Value', wire: 'STORAGE', meaning: '`SAVE_FAILED:STORAGE`: nothing was saved.' },
 
-  // Error codes, sent as `ERROR:<code>` (src/ble/wire/error.rs).
+  // Error codes, sent as `ERROR:<code>` (src/ble/ble_wire/error.rs).
   { kind: 'Error', wire: 'ERROR:SCAN', meaning: '`SCAN` couldn\'t list networks. Sent between `SCAN_BEGIN` and `SCAN_END`.' },
   { kind: 'Error', wire: 'ERROR:NO_READING', meaning: '`READ` came before the first sample.' },
   { kind: 'Error', wire: 'ERROR:STORAGE', meaning: '`CLEAR` couldn\'t wipe the stored config.' },
