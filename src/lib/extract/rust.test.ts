@@ -2,7 +2,7 @@
 // `make verify`). Each case is a shape the firmware could reasonably take.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { rustConsts, rustInteger, rustString, rustStrings, rustTable } from './rust.ts'
+import { rustConsts, rustInteger, rustString, rustStrings, rustTable, stripComment } from './rust.ts'
 import type { Source } from './source.ts'
 
 const src = (text: string): Source => ({ repo: 'open-aiq/device', ref: 'main', path: 'src/x.rs', text })
@@ -43,4 +43,58 @@ test('reads a one-line string array', () => {
 test('reads a file saved with CRLF endings', () => {
   const [item] = rustConsts(src('// Values.\r\n/// Doc.\r\npub const A: &str = "a";\r\n'))
   assert.deepEqual([item.name, item.doc, item.section, item.line], ['A', 'Doc.', 'Values.', 3])
+})
+
+test('keeps a const that ends in a comment', () => {
+  const source = src('/// Rewakes.\npub const PMS_REWAKES: u32 = 3; // per burst')
+  const [item] = rustConsts(source)
+  assert.equal(item.raw, '3')
+  assert.equal(rustInteger(source, item), 3)
+})
+
+test('keeps `//` inside a string', () => {
+  assert.equal(stripComment('pub const U: &str = "https://a//b"; // c'), 'pub const U: &str = "https://a//b";')
+  assert.equal(stripComment('pub const Q: &str = "say \\"//\\""; // c'), 'pub const Q: &str = "say \\"//\\"";')
+})
+
+test('reads a const rustfmt wrapped over several lines', () => {
+  const source = src(
+    [
+      '/// Old keys.',
+      'pub const LEGACY_KEYS: [&str; 3] = [',
+      '    "wifi_ssid", // the first',
+      '    "wifi_pass",',
+      '    "token",',
+      '];',
+      '/// Next.',
+      'pub const NEXT: &str = "n";',
+    ].join('\n'),
+  )
+  const consts = rustConsts(source)
+  assert.deepEqual(consts.map((c) => [c.name, c.line, c.doc]), [['LEGACY_KEYS', 2, 'Old keys.'], ['NEXT', 8, 'Next.']])
+  assert.deepEqual(rustStrings(source, consts[0]), ['wifi_ssid', 'wifi_pass', 'token'])
+})
+
+test('reads a value on the line after `=`', () => {
+  const source = src('/// Long.\npub const LONG: &str =\n    "a long value";')
+  assert.equal(rustString(source, rustConsts(source)[0]), 'a long value')
+})
+
+test('reads pub(crate) consts and pub statics', () => {
+  const names = rustConsts(src('/// A.\npub(crate) const A: u8 = 1;\n/// B.\npub static B: &str = "b";')).map((c) => c.name)
+  assert.deepEqual(names, ['A', 'B'])
+})
+
+test('skips a multi-line attribute and keeps the doc', () => {
+  const [item] = rustConsts(src(['/// Doc.', '#[cfg(any(', '    test,', '))]', 'pub const A: u8 = 1;'].join('\n')))
+  assert.equal(item.doc, 'Doc.')
+})
+
+test('throws on a pub const it can\'t read', () => {
+  assert.throws(() => rustConsts(src('pub const BROKEN = 1;')), { name: 'RefError', message: /line 1/ })
+  assert.throws(() => rustConsts(src('pub const UNENDED: u8 =\n    1')), { name: 'RefError' })
+})
+
+test('ignores private consts and indented items', () => {
+  assert.deepEqual(rustConsts(src('const _: () = assert!(true);\nimpl X {\n    pub const Y: u8 = 1;\n}')), [])
 })

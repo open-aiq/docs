@@ -20,7 +20,30 @@ export type RustTableRow = { variant: string; value: string; doc: string; line: 
 
 const joinDoc = (lines: string[]) => lines.join(' ').replace(/\s+/g, ' ').trim()
 
-// Every `pub const` at the start of a line, with its doc and section.
+// The line without a trailing `// comment`. A `//` inside a string literal
+// (a URL, say) stays.
+export function stripComment(line: string): string {
+  let inString = false
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i]
+    if (inString) {
+      if (char === '\\') i++
+      else if (char === '"') inString = false
+    } else if (char === '"') inString = true
+    else if (char === '/' && line[i + 1] === '/') return line.slice(0, i).trimEnd()
+  }
+  return line.trimEnd()
+}
+
+// The start of a public item at the top level: `pub const`, `pub static`,
+// with any visibility such as `pub(crate)`.
+const PUB_ITEM = /^pub(?:\([^)]*\))?\s+(?:const|static)\s+\w+/
+const PUB_ITEM_PARTS = /^pub(?:\([^)]*\))?\s+(?:const|static)\s+(\w+)\s*:\s*([^=]+?)\s*=\s*(.+);$/s
+
+// Every top-level `pub const` or `pub static`, with its doc and section.
+// rustfmt may wrap one over several lines, and it may end in a `//` comment.
+// One that starts like an item but can't be read throws, so nothing drops
+// out of a docs table without a word.
 export function rustConsts(source: Source): RustConst[] {
   const consts: RustConst[] = []
   let doc: string[] = []
@@ -39,9 +62,19 @@ export function rustConsts(source: Source): RustConst[] {
       doc = []
       continue
     }
-    if (/^#\[/.test(line)) continue
-    const item = /^pub const (\w+): ([^=]+?) = (.+?);\s*$/.exec(line)
-    if (item) consts.push({ name: item[1], type: item[2].trim(), raw: item[3].trim(), doc: joinDoc(doc), section, line: i + 1 })
+    // Attributes keep the doc above them; a multi-line one ends with `]`.
+    if (/^#\[/.test(line)) {
+      while (!stripComment(lines[i]).endsWith(']') && i + 1 < lines.length) i++
+      continue
+    }
+    if (PUB_ITEM.test(line)) {
+      const start = i
+      const parts = [stripComment(line).trim()]
+      while (!parts[parts.length - 1].endsWith(';') && i + 1 < lines.length) parts.push(stripComment(lines[++i]).trim())
+      const item = PUB_ITEM_PARTS.exec(parts.filter(Boolean).join(' '))
+      if (!item) throw new RefError(`${where(source)}: line ${start + 1} starts a \`pub const\` that can't be read as \`pub const NAME: Type = value;\``)
+      consts.push({ name: item[1], type: item[2].trim(), raw: item[3].trim(), doc: joinDoc(doc), section, line: start + 1 })
+    }
     doc = []
   }
   return consts
