@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { bleProtocol, deviceTimings, nvsLayout } from '../src/lib/extract/device.ts'
+import { bleProtocol, deviceTimings, nvsLayout, SCHEDULE_FILE } from '../src/lib/extract/device.ts'
 import { makeHelp } from '../src/lib/extract/make.ts'
 import { boardPins } from '../src/lib/extract/pins.ts'
 import { lineOf, RefError } from '../src/lib/extract/source.ts'
@@ -72,9 +72,11 @@ function reader(component, repo, ref) {
   }
 }
 
-// Every <CodeRef ... /> on the pages, by its literal props.
+// Every <CodeRef ... /> on the pages, by its literal props, and every
+// timing('NAME') the prose reads from src/data/device-timing.ts.
 async function pageRefs() {
   const refs = []
+  const timings = []
   const problems = []
   async function walk(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -88,11 +90,12 @@ async function pageRefs() {
           if (!component || !file || /\{/.test(tag)) problems.push(`${path}: ${tag} needs literal component and path props`)
           else refs.push({ page: path, component, path: file, symbol: prop('symbol') })
         }
+        for (const [, name] of text.matchAll(/\btiming\(\s*['"](\w+)['"]\s*\)/g)) timings.push({ page: path, name })
       }
     }
   }
   await walk('src/content')
-  return { refs, problems }
+  return { refs, timings, problems }
 }
 
 const only = values.component ? (aliases[values.component] ?? values.component) : null
@@ -101,7 +104,7 @@ if (only && !extractors[only]) {
   process.exit(1)
 }
 
-const { refs, problems: failures } = await pageRefs()
+const { refs, timings: timingRefs, problems: failures } = await pageRefs()
 for (const component of Object.keys(extractors)) {
   if (only && component !== only) continue
   const repo = component === 'docs' ? 'open-aiq/docs' : registry.components[component].repo
@@ -116,7 +119,12 @@ for (const component of Object.keys(extractors)) {
   const found = []
   for (const [what, run] of Object.entries(extractors[component])) {
     try {
-      found.push(`${(await run(read)).length} ${what}`)
+      const result = await run(read)
+      found.push(`${result.length} ${what}`)
+      // The prose's timing('NAME') calls must name a const that exists.
+      if (run === deviceTimings)
+        for (const t of timingRefs)
+          if (!result.some((timing) => timing.name === t.name)) failures.push(`${t.page}: timing('${t.name}') names no const in ${SCHEDULE_FILE}`)
     } catch (error) {
       failures.push(`${component}: ${error.message}`)
     }

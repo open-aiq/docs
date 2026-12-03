@@ -2,7 +2,7 @@
 // `npm run test:refs` (part of `make verify`).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bleProtocol } from './device.ts'
+import { bleProtocol, deviceTimings } from './device.ts'
 import type { Reader } from './source.ts'
 
 const BLE_FILES: Record<string, string> = {
@@ -53,4 +53,15 @@ test('throws when a command sits under an unknown section comment', async () => 
     name: 'RefError',
     message: /`LAT` is under `\/\/ Location\.`/,
   })
+})
+
+test('reads every integer timing, in any integer type', async () => {
+  const text = '/// Climate.\npub const CLIMATE_INTERVAL_MS: u64 = 20_000;\n/// Rewakes.\npub const PMS_REWAKES: usize = 3;'
+  const timings = await deviceTimings(reader({ 'src/sensors/schedule.rs': text }))
+  assert.deepEqual(timings.map((t) => [t.name, t.value]), [['CLIMATE_INTERVAL_MS', '20 s'], ['PMS_REWAKES', '3']])
+})
+
+test('throws on a timing that isn\'t an integer', async () => {
+  const text = '/// Climate.\npub const CLIMATE: Duration = Duration::from_secs(20);'
+  await assert.rejects(deviceTimings(reader({ 'src/sensors/schedule.rs': text })), { name: 'RefError', message: /`CLIMATE` is a `Duration`/ })
 })

@@ -139,7 +139,7 @@ export async function nvsLayout(read: Reader): Promise<NvsEntry[]> {
 
 export type Timing = { name: string; value: string; meaning: string; url: string }
 
-const SCHEDULE_FILE = 'src/sensors/schedule.rs'
+export const SCHEDULE_FILE = 'src/sensors/schedule.rs'
 
 // `20_000` ms reads as `20 s`, `600_000` as `10 min`. Counts stay as they are.
 function formatTiming(name: string, value: number): string {
@@ -149,17 +149,21 @@ function formatTiming(name: string, value: number): string {
   return `${value} ms`
 }
 
-// Every integer const in schedule.rs, in file order.
+// Every const in schedule.rs, in file order. Each must be a plain integer:
+// one in another type (a `Duration`, say) throws rather than dropping out of
+// the table.
 export async function deviceTimings(read: Reader): Promise<Timing[]> {
   const source = await read(SCHEDULE_FILE)
-  const timings = rustConsts(source)
-    .filter((c) => /^u(8|16|32|64)$/.test(c.type))
-    .map((c) => ({
+  const timings = rustConsts(source).map((c) => {
+    if (!/^[ui](8|16|32|64|128|size)$/.test(c.type))
+      throw new RefError(`${where(source)}: \`${c.name}\` is a \`${c.type}\`; the docs read only integer timings here`)
+    return {
       name: c.name,
       value: formatTiming(c.name, rustInteger(source, c)),
       meaning: unlink(documented(source, c)),
       url: blobUrl(source, c.line),
-    }))
+    }
+  })
   if (!timings.length) throw new RefError(`${where(source)}: no integer \`pub const\``)
   return timings
 }
