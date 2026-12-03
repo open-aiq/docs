@@ -2,7 +2,7 @@
 // `pub const`, grouped under plain `// Section.` comments, and the
 // `error_codes!` table.
 
-import { RefError, where, type Source } from './source.ts'
+import { linesOf, RefError, where, type Source } from './source.ts'
 
 export type RustConst = {
   name: string
@@ -25,7 +25,7 @@ export function rustConsts(source: Source): RustConst[] {
   const consts: RustConst[] = []
   let doc: string[] = []
   let section: string | null = null
-  const lines = source.text.split('\n')
+  const lines = linesOf(source)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const docLine = /^\/\/\/ ?(.*)$/.exec(line)
@@ -49,7 +49,7 @@ export function rustConsts(source: Source): RustConst[] {
 
 // The doc of a `pub fn`, or throws.
 export function rustFnDoc(source: Source, name: string): { doc: string; line: number } {
-  const lines = source.text.split('\n')
+  const lines = linesOf(source)
   const index = lines.findIndex((line) => new RegExp(String.raw`^pub fn ${name}\b`).test(line))
   if (index < 0) throw new RefError(`${where(source)}: no \`pub fn ${name}\``)
   const doc: string[] = []
@@ -60,7 +60,7 @@ export function rustFnDoc(source: Source, name: string): { doc: string; line: nu
 
 // The rows of a `name! { /// doc  Variant => "value", ... }` invocation.
 export function rustTable(source: Source, macro: string): RustTableRow[] {
-  const lines = source.text.split('\n')
+  const lines = linesOf(source)
   const start = lines.findIndex((line) => line.startsWith(`${macro}! {`))
   if (start < 0) throw new RefError(`${where(source)}: no \`${macro}! { ... }\` table`)
   const rows: RustTableRow[] = []

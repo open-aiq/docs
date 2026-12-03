@@ -1,7 +1,7 @@
 // The monitor's pins, from `src/board.rs` in open-aiq/device: each driver is
 // built with its GPIOs in argument order.
 
-import { blobUrl, RefError, where, type Reader } from './source.ts'
+import { blobUrl, linesOf, RefError, where, type Reader } from './source.ts'
 
 export type PinName = 'sda' | 'scl' | 'tx' | 'rx' | 'right' | 'left' | 'pair' | 'ledA' | 'ledB'
 export type SourceLine = { number: number; text: string }
@@ -27,8 +27,7 @@ export async function boardPins(read: Reader) {
     names.forEach((name, i) => (pins[name] = match[i + 1]))
   }
   // The lines that hand pins to a driver, for the page's code excerpt.
-  const lines: SourceLine[] = source.text
-    .split('\n')
+  const lines: SourceLine[] = linesOf(source)
     .map((text, i) => ({ number: i + 1, text }))
     .filter((line) => /pins\.gpio\d+/.test(line.text))
   return { pins: pins as Record<PinName, string>, lines, ref: source.ref, url: blobUrl(source) }

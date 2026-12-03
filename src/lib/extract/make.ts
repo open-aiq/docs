@@ -3,12 +3,12 @@
 // mirrors the help recipe every Makefile shares:
 //   sed -n 's/^## //p' $(MAKEFILE_LIST) | awk '{ i = index($0, ": ") ... }'
 
-import { blobUrl, RefError, where, type Reader, type Source } from './source.ts'
+import { blobUrl, linesOf, RefError, where, type Reader, type Source } from './source.ts'
 
 export type MakeTarget = { target: string; help: string; url: string }
 
 function targets(source: Source): MakeTarget[] {
-  return source.text.split('\n').flatMap((line, i) => {
+  return linesOf(source).flatMap((line, i) => {
     if (!line.startsWith('## ')) return []
     const text = line.slice(3)
     const split = text.indexOf(': ')

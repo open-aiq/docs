@@ -29,12 +29,15 @@ export const blobUrl = (source: Pick<Source, 'repo' | 'ref' | 'path'>, line?: nu
 
 export const where = (source: Pick<Source, 'repo' | 'ref' | 'path'>) => `${source.repo} ${source.path} at ${source.ref}`
 
+// The file's lines, whether it was saved with LF or CRLF endings.
+export const linesOf = (source: Pick<Source, 'text'>) => source.text.split(/\r?\n/)
+
 // The 1-based line where `symbol` is defined: a declaration in Rust, Go,
 // Dart or JavaScript, or a make target. Only a definition counts, so a
 // rename fails even while old mentions linger.
 export function lineOf(source: Source, symbol: string): number {
   const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const lines = source.text.split('\n')
+  const lines = linesOf(source)
   const definition = new RegExp(String.raw`^\s*(pub(\([^)]*\))?\s+)?(export\s+)?(const|static|fn|struct|enum|type|mod|func|var|let|class|final|function|interface)\s+(\S+\s+)?${escaped}\b`)
   const make = new RegExp(String.raw`^${escaped}:`)
   for (const re of [definition, make]) {

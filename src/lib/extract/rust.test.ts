@@ -39,3 +39,8 @@ test('reads a one-line string array', () => {
   const source = src('/// Keys.\npub const K: [&str; 2] = ["a", "b"];')
   assert.deepEqual(rustStrings(source, rustConsts(source)[0]), ['a', 'b'])
 })
+
+test('reads a file saved with CRLF endings', () => {
+  const [item] = rustConsts(src('// Values.\r\n/// Doc.\r\npub const A: &str = "a";\r\n'))
+  assert.deepEqual([item.name, item.doc, item.section, item.line], ['A', 'Doc.', 'Values.', 3])
+})
