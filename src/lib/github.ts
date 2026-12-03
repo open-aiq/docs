@@ -4,7 +4,7 @@ const headers: Record<string, string> = {
   Accept: 'application/vnd.github+json',
   'User-Agent': 'open-aiq-docs',
 }
-const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN
+const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN
 if (token) headers.Authorization = `Bearer ${token}`
 
 // GETs an API path such as `/repos/open-aiq/docs/releases`. Returns null and

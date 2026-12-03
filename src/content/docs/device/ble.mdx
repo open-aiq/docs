@@ -3,6 +3,7 @@ title: BLE provisioning protocol
 description: Pair with the monitor and set it up over secured Nordic UART.
 ---
 
+import CodeRef from '../../../components/CodeRef.astro'
 import FilterTable from '../../../components/FilterTable.astro'
 import { lines, service } from '../../../data/ble-protocol'
 import { nvsLayout } from '../../../data/nvs-layout'
@@ -53,6 +54,9 @@ Bluetooth prompt. Older iOS and Android use a normal scan.
   `MTU - 3` bytes (MTU 247 requested, 20-byte fallback). Buffer bytes and parse
   a line only when `\n` arrives.
 
+Read from <CodeRef component="firmware" path="src/ble/ble_wire/service.rs" /> and
+<CodeRef component="firmware" path="src/ble/mod.rs" symbol="RX_BUFFER_LIMIT" />.
+
 ## Provisioning
 
 ```text
@@ -89,6 +93,10 @@ secret stays private.
   rows={lines.map((line) => ({ group: line.kind, cells: ['`' + line.wire + '`', line.kind, line.meaning] }))}
 />
 
+Read from <CodeRef component="firmware" path="src/ble/ble_wire/command.rs" />,
+<CodeRef component="firmware" path="src/ble/ble_wire/reply.rs" /> and
+<CodeRef component="firmware" path="src/ble/ble_wire/error.rs" />.
+
 Live readings use the upload field names, with `null` for a missing sensor:
 
 ```json
@@ -108,12 +116,14 @@ The monitor keeps its settings in flash (NVS):
     {nvsLayout.map((entry) => (
       <tr>
         <td><code>{entry.namespace}</code></td>
-        <td>{entry.keys.map((key, i) => <>{i > 0 && ', '}<code>{key}</code></>)}</td>
+        <td>{entry.keys.length ? entry.keys.map((key, i) => <>{i > 0 && ', '}<code>{key}</code></>) : 'The namespace'}</td>
         <td>{entry.holds.split('`').map((part, i) => (i % 2 ? <code>{part}</code> : part))}</td>
       </tr>
     ))}
   </tbody>
 </table>
+
+Read from <CodeRef component="firmware" path="src/storage/keys.rs" />.
 
 The config is one JSON record, so a save can't leave half a config behind if
 power drops partway. If a value can't be read, the monitor starts without it

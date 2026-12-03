@@ -3,11 +3,12 @@
 // has reached the `deploy` branch (merging into deploy is what ships a
 // release).
 //
-// With GITHUB_TOKEN set (CI always has one), it's one GraphQL request for every
-// repository, plus one more when a page needs a file's contents. Without a
-// token (GraphQL needs one) it falls back to one REST call per repository for
-// releases, and nothing is known about deploy, so every version counts as
-// shipped. If GitHub can't be reached at all, pages show their fallbacks.
+// With GITHUB_TOKEN or GH_TOKEN set (CI always has one), it's one GraphQL
+// request for every repository, plus one more when a page needs a file's
+// contents. Without a token (GraphQL needs one) it falls back to one REST
+// call per repository for releases, and nothing is known about deploy, so
+// every version counts as shipped; code references then fail when strict. If
+// GitHub can't be reached at all, pages show their fallbacks.
 import registry from '../data/versions.json'
 import { githubGet } from './github'
 
@@ -32,7 +33,7 @@ export type RepoData = {
 }
 
 const DEPLOY = 'deploy'
-const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN
+const token = import.meta.env.GITHUB_TOKEN ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN
 const repos = [...new Set(Object.values(registry.components).map((c) => c.repo))]
 
 async function graphql<T>(query: string, what: string): Promise<T | null> {
@@ -80,7 +81,7 @@ async function loadAll(): Promise<Map<string, RepoData>> {
         const [owner, name] = repo.split('/')
         return `r${i}: repository(owner: "${owner}", name: "${name}") {
           deploy: ref(qualifiedName: "refs/heads/${DEPLOY}") { name }
-          tags: refs(refPrefix: "refs/tags/", first: 100) {
+          tags: refs(refPrefix: "refs/tags/", first: 100, orderBy: { field: TAG_COMMIT_DATE, direction: DESC }) {
             nodes { name compare(headRef: "refs/heads/${DEPLOY}") { status } }
           }
           releasePrs: pullRequests(baseRefName: "${DEPLOY}", states: OPEN, first: 50) {
@@ -155,11 +156,29 @@ export const releasePr = (repo: string, tag: string) => repoData.get(repo)?.rele
 export const shippedTags = (repo: string) =>
   repoData.get(repo)?.tags?.filter((t) => t.merged === true).map((t) => t.name) ?? []
 
-// The newest published, non-prerelease release that has shipped.
-export const latestShipped = (repo: string) =>
-  publishedReleases(repo)
-    ?.filter((r) => !r.prerelease && isShipped(repo, r.tag_name))
-    .sort((a, b) => b.published_at.localeCompare(a.published_at))[0] ?? null
+// The newest published, non-prerelease release that has shipped. With
+// `known`, a release counts only when deploy is known to contain its tag (or
+// the repository has no deploy branch), and unknown deploy data throws: code
+// references use this in CI, where a guess could read unshipped code.
+export function latestShipped(repo: string, known = false): Release | null {
+  const data = repoData.get(repo)
+  if (known && (data?.tags == null || data.hasDeploy == null))
+    throw new Error(`${repo}: GitHub didn't say which tags deploy contains (GraphQL needs GITHUB_TOKEN), so the shipped release is unknown`)
+  const newestFirst = (publishedReleases(repo) ?? [])
+    .filter((r) => !r.prerelease)
+    .sort((a, b) => b.published_at.localeCompare(a.published_at))
+  if (!known) return newestFirst.find((r) => isShipped(repo, r.tag_name)) ?? null
+  if (data!.hasDeploy === false) return newestFirst[0] ?? null
+  // Newest first: skip a release known not to be on deploy, and stop on one
+  // whose tag is missing or unchecked, rather than read an older one.
+  for (const release of newestFirst) {
+    const merged = data!.tags!.find((t) => t.name === release.tag_name)?.merged ?? null
+    if (merged === true) return release
+    if (merged === null)
+      throw new Error(`${repo}: can't tell whether ${release.tag_name} is on deploy (tag missing or not compared)`)
+  }
+  return null
+}
 
 // A file's text at a tag: one small GraphQL request, or one REST call
 // without a token.

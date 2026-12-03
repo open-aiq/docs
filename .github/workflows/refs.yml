@@ -1,0 +1,61 @@
+# Rechecks the docs' code references when a code repository's main moves.
+# Each code repository sends a `code-push` dispatch on a push to main, with
+# the component (backend, frontend, app, firmware, hardware) and the commit
+# SHA. This runs `make refs:check` against that commit, so a rename that
+# would break the docs at the next release shows up here first, while the
+# change is fresh. A failure shows in this repository's Actions tab. Run it by
+# hand to check one component at any ref.
+name: Code references
+
+on:
+  repository_dispatch:
+    types: [code-push]
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Component (backend, frontend, app, firmware, hardware), or empty for all
+        required: false
+      ref:
+        description: Ref to check, e.g. main or a tag; empty for each latest shipped release
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refs-${{ github.event.client_payload.component || inputs.component || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EVENT: ${{ github.event_name }}
+      COMPONENT: ${{ github.event.client_payload.component || inputs.component }}
+      REF: ${{ github.event.client_payload.sha || inputs.ref }}
+    steps:
+      - name: Check the inputs
+        run: |
+          case "$COMPONENT" in
+            backend | frontend | app | firmware | device | hardware | docs) ;;
+            "") [ "$EVENT" = workflow_dispatch ] || { echo "::error::A code-push dispatch needs a component"; exit 1; } ;;
+            *) echo "::error::Unknown component: $COMPONENT"; exit 1 ;;
+          esac
+          if [ "$EVENT" = repository_dispatch ]; then
+            # A code push names the commit it was sent for. Without one, this
+            # would quietly check the shipped tags instead.
+            [[ "$REF" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::A code-push dispatch needs a 40-character commit SHA"; exit 1; }
+          elif [ -n "$REF" ]; then
+            [[ "$REF" =~ ^[A-Za-z0-9._][A-Za-z0-9._/-]*$ ]] || { echo "::error::Not a branch, tag or SHA: $REF"; exit 1; }
+          fi
+      - name: Check out the docs
+        uses: actions/checkout@v7
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Check code references
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: make refs:check REF="$REF" component="$COMPONENT"

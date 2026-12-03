@@ -4,6 +4,7 @@ description: Set up a repository, check your work and open a pull request.
 ---
 
 import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import CodeRef from "../../../components/CodeRef.astro";
 import FilterTable from "../../../components/FilterTable.astro";
 import { makeHelp } from "../../../data/make-help";
 
@@ -75,6 +76,11 @@ feat(release): cut releases on release branches
 - **READMEs are link stubs.** Each code repository's README is a title, one
   optional line and links back here, and its CI fails if it grows. Every fact
   lives on this site.
+- **Some code facts come from the code.** The command lists, BLE lines, NVS
+  keys, timings, pins and code links on this site are read from each code
+  repository at its latest shipped release, so a rename that breaks one fails
+  the docs build. To see it before you release, run
+  `make refs:check REF=main` in the docs repository.
 
 ## Each repository
 
@@ -106,17 +112,17 @@ make dev               # live reload on :8080
   `repository` and `routes` files, plus `model.go` where it has DTOs.
 - A request flows routes → handler → service → repository interface →
   database. Services take a repository interface: Ent is the real one, and
-  service tests use small stubs (see `internal/device/service_test.go`).
+  service tests use small stubs (see <CodeRef component="backend" path="internal/device/service_test.go" />).
 - `internal/platform/` holds the shared parts: config, database, ent, input,
   middleware, migration, owner and problem.
-- `cmd/server/main.go` wires it up, and `internal/server.RegisterAPI` mounts
+- <CodeRef component="backend" path="cmd/server/main.go" /> wires it up, and `internal/server.RegisterAPI` mounts
   the API routes.
 - Route paths are in each domain's `paths.go`. Problem kinds are in
-  `internal/platform/problem/kinds.go`, violation codes in `violations.go`
-  next to it, and device headers in `internal/platform/middleware/headers.go`.
-- `internal/server/routes_test.go` pins every route and the guard in front of
+  <CodeRef component="backend" path="internal/platform/problem/kinds.go" />, violation codes in `violations.go`
+  next to it, and device headers in <CodeRef component="backend" path="internal/platform/middleware/headers.go" />.
+- <CodeRef component="backend" path="internal/server/routes_test.go" /> pins every route and the guard in front of
   it.
-- `internal/arch_test.go` checks that only `repository*.go` imports Ent or the
+- <CodeRef component="backend" path="internal/arch_test.go" /> checks that only `repository*.go` imports Ent or the
   database. Three services still do (`device`, `devicelog` and `firmware`),
   and they're listed by name; the list can only shrink.
   `TestHandlersDontReachRepositories` stops handlers reaching the repository
@@ -208,19 +214,19 @@ make gallery   # the shared screens with mock data; a simulator is fine
 
 - Flutter is pinned in `pubspec.yaml`, and `make init` tells you if yours
   differs. After upgrading, also try `make build:apk` (Gradle and AGP).
-- Settings come from `env/local.json` and `env/production.json`, compiled in
+- Settings come from <CodeRef component="app" path="env/local.json" /> and <CodeRef component="app" path="env/production.json" />, compiled in
   with `--dart-define-from-file`. Clerk publishable keys are public, so these
   files are committed.
 - `make dev` reaches the backend at this computer's LAN IP, so keep the phone
   on the same network. Override it with `LOCAL_API_URL=...`. With several
   phones connected, find one with `make devices` and pass `DEVICE=<id>`.
-- The BLE strings live in `lib/ble/ble_wire.dart`, and `test/ble/ble_wire_test.dart`
+- The BLE strings live in <CodeRef component="app" path="lib/ble/ble_wire.dart" />, and <CodeRef component="app" path="test/ble/ble_wire_test.dart" />
   pins every one. Change them together with the firmware's
   `src/ble/ble_wire/`. The tests use an in-memory monitor, so no hardware needed.
 - Release builds need an upload key: run `make keystore`, then fill
   `android/key.properties` from the example. Back the key up.
 - FlutterBluePlus 2.x needs a paid commercial license for for-profit use. The
-  app's choice is `AppConfig.bleLicense` in `lib/config.dart`.
+  app's choice is `AppConfig.bleLicense` in <CodeRef component="app" path="lib/config.dart" />.
 
 <details>
 <summary>Every command</summary>
@@ -245,7 +251,7 @@ make flash     # needs a board attached
 ```
 
 - Portable logic and its tests live in `src/<area>/mod.rs`, the hardware side
-  in `esp.rs`. `src/board.rs` is the pin map.
+  in `esp.rs`. <CodeRef component="firmware" path="src/board.rs" /> is the pin map.
 - The display tests fail on anything drawn off the screen or over something
   else.
 - Flash with `make flash`: it writes the OTA partition table and the rollback
@@ -291,7 +297,7 @@ make export BOARD=proto2  # PDFs, Gerbers, BOMs and renders
   always match the design.
 - Changed a part? Update its hand assembly guide
   (`proto2-guide.typ`) and rationale (`proto2-rationale.typ`) too; `make export` rebuilds their PDFs.
-- Moved a pin? Also update `src/board.rs` in the device repository. The
+- Moved a pin? Also update <CodeRef component="firmware" path="src/board.rs" /> in the device repository. The
   [hardware page](../device/hardware/) reads its pins from there.
 
 <details>
@@ -306,7 +312,7 @@ My parts in `lib/`:
   3V3 pins as joined inside the devkit (KiCad *jumper pad groups*), so they
   don't need tracks between them.
 - The LCSC, Manufacturer and MPN fields on every part, which
-  `scripts/export.sh` turns into the JLCPCB and PCBWay BOMs.
+  <CodeRef component="hardware" path="scripts/export.sh" /> turns into the JLCPCB and PCBWay BOMs.
 - The lying-down capacitor footprints, adapted from KiCad's radial and disc
   ones, with the body drawn beside the pads and the 3D model laid flat.
 - The arrow and phone-with-Bluetooth icons under the buttons, as board-only

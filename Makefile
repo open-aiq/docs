@@ -5,7 +5,7 @@ NODE_PIN := $(shell cat .nvmrc)
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check api\:sync prototype\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
+.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check refs\:check api\:sync prototype\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
 
 ## help: Show available commands
 help:
@@ -58,6 +58,12 @@ versions\:check:
 links\:check:
 	$(NPM) run check:links
 
+## refs:check: Check every code reference (extractors and <CodeRef>) at the shipped tags — make refs:check [REF=main] [component=firmware]
+# REF and component reach the script through the environment, quoted, never
+# pasted into the shell line, so a value can't run a command.
+refs\:check:
+	node scripts/check-refs.mjs $${REF:+--ref "$$REF"} $${component:+--component "$$component"}
+
 ##.
 ## api:sync: Copy the backend Swagger snapshot and problem catalog — make api:sync [TAG=v0.4.4 | SWAGGER=../backend/docs/swagger.yaml]
 api\:sync:
@@ -107,7 +113,7 @@ brand\:check:
 	$(NPM) run check:brand
 
 ##.
-## verify: Run versions:check, tokens:check, brand:check, types:check, build and links:check
+## verify: Run the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build and links:check
 verify:
 	$(NPM) run validate
 
