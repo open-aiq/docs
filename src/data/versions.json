@@ -76,7 +76,8 @@
           { "version": "0.4.3", "info": "Account page" },
           { "version": "0.4.4", "info": "Pair copy" },
           { "version": "0.4.5", "info": "Docs prototype" },
-          { "version": "0.4.6", "info": "Material UI" }
+          { "version": "0.4.6", "info": "Material UI" },
+          { "version": "0.4.7", "info": "ble_wire rename" }
         ],
         "hardware": [
           { "version": "0.4.0", "info": "Proto2 rev B" },
