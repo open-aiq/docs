@@ -1,9 +1,10 @@
 // The monitor's pins, read at build time from `src/board.rs` in open-aiq/device
 // at its latest shipped release (see lib/code-ref.ts and lib/extract/pins.ts),
-// so the wiring diagram and pin table match the firmware you'd flash. If
-// board.rs no longer looks the way the extractor expects, the build fails in
-// CI. Locally, or when GitHub can't be reached, it carries on with SNAPSHOT
-// and warns, and the page says the pins are a snapshot.
+// so the wiring diagram and pin table match the firmware you'd flash. In CI
+// (or with STRICT_REFS=1) the build fails if board.rs can't be read or no
+// longer looks the way the extractor expects, GitHub being down included.
+// Otherwise it warns and carries on with SNAPSHOT, and the page says the pins
+// are a snapshot.
 import { extract } from '../lib/code-ref'
 import { boardPins, type PinName, type SourceLine } from '../lib/extract/pins.ts'
 
