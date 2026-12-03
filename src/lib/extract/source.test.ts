@@ -34,3 +34,8 @@ test('finds make targets, with or without an escaped colon', () => {
   assert.equal(lineOf(src('.PHONY: build', 'build:'), 'build'), 2)
   assert.equal(lineOf(src('refs\\:check:'), 'refs:check'), 1)
 })
+
+test('ignores a JavaScript local const but finds a Rust associated const', () => {
+  assert.throws(() => lineOf(src('function f() {', '  const foo = 3', '}'), 'foo'), { name: 'RefError' })
+  assert.equal(lineOf(src('impl X {', '    pub const LIMIT: u32 = 3;', '}'), 'LIMIT'), 2)
+})
