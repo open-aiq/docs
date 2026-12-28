@@ -68,7 +68,8 @@
           { "version": "0.4.12", "info": "test 12" },
           { "version": "0.4.13", "info": "sensor zero error" },
           { "version": "0.4.14", "info": "project board workflow" },
-          { "version": "0.4.15", "info": "contract pins" }
+          { "version": "0.4.15", "info": "contract pins" },
+          { "version": "0.4.16", "info": "memory fix" }
         ],
         "app": [
           { "version": "0.4.1", "info": "First release" },
