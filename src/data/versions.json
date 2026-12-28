@@ -43,7 +43,8 @@
           { "version": "0.4.3", "info": "Rate limits" },
           { "version": "0.4.4", "info": "ci updated" },
           { "version": "0.4.5", "info": "version route" },
-          { "version": "0.4.6", "info": "contract pins" }
+          { "version": "0.4.6", "info": "contract pins" },
+          { "version": "0.4.7", "info": "security fixes" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
