@@ -5,6 +5,10 @@ description: Check readings and manage your devices from the web.
 
 Anyone can open `/`, `/map` and `/devices/:id`. Sign in to manage your devices under `/app`.
 
+The home page shows one city's average air. Pick another city from the menu, or switch to **Map** to see the monitors behind it.
+
+On the map, nearby monitors join into a bubble. The big number is their average AQI, and the small one is how many there are. Click a bubble for the details, or a single monitor for its latest reading. [Privacy and public map](./privacy/) explains what counts.
+
 Pick a device to see its current reading and history. It shows as offline after 20 minutes without a reading, and as no-readings if it's never reported.
 
 History has four timelines:

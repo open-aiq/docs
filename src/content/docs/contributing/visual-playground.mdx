@@ -57,6 +57,20 @@ The card on the home screen. The AQI block always shows its band name with the c
 
 **Where it lives:** `MonitorCard` in `app/lib/widgets/monitor_card.dart`, and `MonitorCard` in the dashboard's `src/components/`.
 
+## On the map
+
+Nearby monitors join into a round bubble. Its color and big number are the average AQI, and a small badge at the bottom right counts the monitors. When nothing in it is live, it turns gray and shows `--`.
+
+Clicking opens a card above the marker, built from the monitor card's own pieces. A single monitor gets its reading and a link. A bubble gets the average, the AQI range and a list of its monitors, so an average can't hide a bad spot.
+
+**Where it lives:** `PublicMap.jsx` and `MapCard.jsx` in the dashboard's `src/components/`, with the averaging in `src/lib/map.js`. The city card on the home page is `CityAir.jsx`.
+
+## City photos
+
+The home page picks a city from a menu of small widgets, like the ones on a phone's home screen: photo, name, band and AQI. A photo never brings its own colors: it turns into light and shade over the AQI band, so the air still sets the color. On the big tile it fades into the plain band behind the text. Dark mode dims the photo and leaves the band alone. A city without a photo gets a simple skyline in the band's text tone.
+
+**Where it lives:** `CityPhoto.jsx` in the dashboard's `src/components/`. `make photos:gen` in `backend/` rebuilds the photo list.
+
 ## Inside the monitor
 
 When you open a monitor on the web, the readings sit in two columns of the same height. On the left, the big AQI tile takes three parts and particulates one. On the right, how warm it feels and climate take two parts each. Each reading puts a small icon beside its value, so the number leads, and Feels like gets the biggest number because it has a card to itself. Below them, bubbles with one word each say whether the monitor is online, shared and indoors or out. Hover one for the details. On a narrow screen everything stacks in the same order.
