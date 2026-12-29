@@ -22,7 +22,10 @@ app sends the key to the monitor over the encrypted Bluetooth link and never
 displays it.
 
 The app signs in with its own screens through Clerk's Native API (enable it
-in the Clerk dashboard). Google and GitHub open in an in-app web view. The
+in the Clerk dashboard). Google uses the phone's own account picker where it
+can. GitHub, and Google everywhere else, open in the phone's secure browser
+sheet, so the app never sees your password. Signing out of the app leaves that
+browser signed in to GitHub, so sign out there too on a shared phone. The
 session is kept in the iOS Keychain or Android's Keystore-backed storage,
 never in a plain file.
 

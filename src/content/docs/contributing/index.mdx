@@ -187,9 +187,22 @@ In the Clerk dashboard:
 1. Enable Google, GitHub and email/password sign-in.
 2. Require email verification, and enable password reset.
 3. Register the production origins and redirect URLs.
-4. Enable the Native API, which the app signs in through.
+4. Enable the Native API, which the app signs in through. Register the Android
+   and iOS apps (`com.oaiq`) under Native applications, and allow the redirect
+   URL `com.oaiq://callback`.
 5. Add the same origins to the backend's `CLERK_AUTHORIZED_PARTIES` and
    `CORS_ALLOWED_ORIGINS`.
+
+Google's account picker in the app also needs three OAuth clients in one Google
+Cloud project:
+
+- **Web:** its ID and secret go on Clerk's Google connection. The app reads the
+  ID from Clerk.
+- **Android:** package `com.oaiq`, with the SHA-1 of every key that signs a
+  build. With the wrong SHA-1, the picker can close as if you'd canceled.
+- **iOS:** bundle `com.oaiq`. Its ID goes in `GOOGLE_IOS_CLIENT_ID` in
+  <CodeRef component="app" path="env/production.json" />, and reversed as a URL
+  scheme in `ios/Runner/Info.plist`.
 
 </details>
 
