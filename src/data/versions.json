@@ -44,7 +44,8 @@
           { "version": "0.4.4", "info": "ci updated" },
           { "version": "0.4.5", "info": "version route" },
           { "version": "0.4.6", "info": "contract pins" },
-          { "version": "0.4.7", "info": "security fixes" }
+          { "version": "0.4.7", "info": "security fixes" },
+          { "version": "0.4.8", "info": "City air" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
