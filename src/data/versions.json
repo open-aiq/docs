@@ -44,7 +44,8 @@
           { "version": "0.4.4", "info": "ci updated" },
           { "version": "0.4.5", "info": "version route" },
           { "version": "0.4.6", "info": "contract pins" },
-          { "version": "0.4.7", "info": "security fixes" }
+          { "version": "0.4.7", "info": "security fixes" },
+          { "version": "0.4.8", "info": "City air" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
@@ -55,7 +56,8 @@
           { "version": "0.4.5", "info": "Accessibility" },
           { "version": "0.4.6", "info": "map fix" },
           { "version": "0.4.7", "info": "version route" },
-          { "version": "0.4.9", "info": "clearer errors" }
+          { "version": "0.4.9", "info": "clearer errors" },
+          { "version": "0.4.10", "info": "City air" }
         ],
         "firmware": [
           { "version": "0.4.0", "info": "Proto2 pins" },
