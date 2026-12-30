@@ -44,20 +44,40 @@ Read from <CodeRef component="firmware" path="src/sensors/schedule.rs" />.
 {
   "pms_data": { "pm1_0": 5, "pm2_5": 12, "pm10_0": 18, "provider": "pms5003" },
   "aqi": 57,
-  "temperature_data": { "temperature": 31.2, "humidity": 64.5, "heat_index": 36.8, "provider": "sht30" },
-  "location": { "lat": 24.8607, "lon": 67.0011, "provider": "mobile" }
+  "temperature_data": { "temperature": 31.2, "humidity": 64.5, "heat_index": 36.8, "provider": "sht30" }
 }
 ```
 
 - The request is `POST {BACKEND_BASE_URL}/data` with `X-Device-ID`,
   `X-Device-Key`, and `X-Firmware-Version`.
-- `location` is omitted when no coordinates are set; the app sends the phone's
-  location during setup.
+- Readings carry no location. The backend stores each one against the
+  monitor's [current location](#location).
 - If Wi-Fi is still down after one reconnect attempt, or the window has no
   complete sample, the monitor skips that upload and tries again next tick.
 - After each successful upload, the monitor sends pending
   [log events](../ota/#device-logs) and checks for an
   [approved firmware update](../ota/).
+
+## Location
+
+A monitor rarely moves, so it sends its location once instead of with every
+reading. During setup the app gives it the coordinates, the address and the
+time you took them. Once Wi-Fi is up, it sends them to
+`POST {BACKEND_BASE_URL}/device/location`:
+
+```json
+{ "lat": 24.8607, "lon": 67.0011, "address": "1 Example Street, Karachi", "ts": 1793700000 }
+```
+
+- It marks the location as sent only when the backend confirms, and remembers
+  that after a restart. Until then it tries again every
+  {timing('UPLOAD_INTERVAL_MS')}.
+- The backend keeps a log of locations. The one with the newest `ts` is
+  current, so an older one that arrives late is kept but doesn't replace it.
+- Changing the location in the app's settings adds to the same log without the
+  monitor.
+- Firmware up to 0.4.16 sends `location` with every reading. The backend
+  ignores it.
 
 ## Live readings
 

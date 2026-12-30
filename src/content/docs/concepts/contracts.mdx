@@ -18,16 +18,16 @@ Everything talks to one backend under `/api/v1`. What a caller can reach depends
   hub="Backend"
   tech="Go · /api/v1"
   groups={[
-    { title: "Signed-in owner", badge: "Clerk", items: ["GET /devices", "PATCH /devices/:id", "DELETE /devices/:id", "GET /devices/:id/current", "GET /devices/:id/historical", "GET /devices/:id/ota", "POST …/ota/approve", "POST …/ota/cancel", "GET /devices/:id/logs", "DELETE /account"] },
+    { title: "Signed-in owner", badge: "Clerk", items: ["GET /devices", "PATCH /devices/:id", "DELETE /devices/:id", "GET /devices/:id/current", "GET /devices/:id/historical", "GET /devices/:id/ota", "POST …/ota/approve", "POST …/ota/cancel", "GET /devices/:id/logs", "GET /devices/:id/locations", "POST /devices/:id/locations", "DELETE /account"] },
     { title: "App only", badge: "Clerk · native", items: ["POST /devices", "POST /devices/:id/rotate-key"] },
     { title: "Anyone", badge: "Public", items: ["GET /public/devices", "GET /public/devices/:id", "…/current", "…/historical", "GET /public/map/devices"] },
-    { title: "Monitor", badge: "Device key", items: ["POST /data", "GET /device/ota", "POST /device/ota/status", "POST /device/logs"] },
+    { title: "Monitor", badge: "Device key", items: ["POST /data", "GET /device/ota", "POST /device/ota/status", "POST /device/logs", "POST /device/location"] },
   ]}
 />
 
 The diagram leaves out the aggregate `GET /air-quality/{current,historical,custom}` routes and `POST /firmware/releases`, which registers an update with the publish token. The [API reference](../../api/) has them all.
 
-Adding a monitor and replacing its key only work from the app, so a browser gets a 403 [`mobile-app-required`](../../reference/errors/#mobile-app-required) problem instead. Today only the app uses the update and log routes. The monitor uploads one averaged reading every 10 minutes:
+Adding a monitor and replacing its key only work from the app, so a browser gets a 403 [`mobile-app-required`](../../reference/errors/#mobile-app-required) problem instead. Today only the app uses the update, log and location routes. The monitor uploads one averaged reading every 10 minutes:
 
 ```json title="POST /data"
 {
@@ -35,8 +35,7 @@ Adding a monitor and replacing its key only work from the app, so a browser gets
   "aqi": 39,
   "temperature_data": {
     "temperature": 22.4, "humidity": 48.1, "heat_index": 22.2, "provider": "sht30"
-  },
-  "location": { "lat": 24.8607, "lon": 67.0011, "provider": "mobile" }
+  }
 }
 ```
 
@@ -83,7 +82,7 @@ The app sets up a monitor over the Nordic UART Service (a standard Bluetooth ser
     { from: "app", to: "dev", label: "DEVID:<id>  DEVKEY:<key>" },
     { from: "app", to: "dev", label: "SCAN" },
     { from: "dev", to: "app", label: "SCAN_BEGIN  NET:<rssi>,<security>,<ssid>  SCAN_END" },
-    { from: "app", to: "dev", label: "SSID:<ssid>  PASS:<password>", note: "LAT: and LON: too, if you share a location" },
+    { from: "app", to: "dev", label: "SSID:<ssid>  PASS:<password>", note: "LAT:, LON:, ADDR: and LOCTIME: too, if you set a location" },
     { from: "app", to: "dev", label: "SAVE" },
     { from: "dev", to: "app", label: "SAVE_BEGIN  SAVE_OK  IP:<ip>  SAVE_END", note: "Or SAVE_FAILED:WIFI or SAVE_FAILED:STORAGE" },
     { from: "app", label: "The app watches the backend until the first reading arrives." },
@@ -119,7 +118,7 @@ The monitor works out the AQI from PM2.5 and PM10 itself, and the backend stores
 | AQI | US EPA index | Whole number, worked out on the monitor |
 | Temperature, heat index | °C | From the SHT30 |
 | Humidity | % | 0–100 |
-| Location | degrees | Optional. `0, 0` on the monitor means no location, and the field is left out |
+| Location | degrees | Optional. Sent once, apart from readings. `0, 0` on the monitor means no location |
 
 The monitor reads climate every 20 seconds, wakes the particle sensor every 5 minutes, and uploads every 10 minutes. [AQI and measurements](../aqi/) explains the averaging.
 
