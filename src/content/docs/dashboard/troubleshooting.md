@@ -34,7 +34,7 @@ The backend needs both `X-Device-ID` and `X-Device-Key`. Use the public `dev_…
 
 ## Device is missing from the map
 
-Turn on both public readings and public location, and check the newest complete upload has non-zero coordinates. The map may be cached for up to 60 seconds, and can briefly show older data while it refreshes.
+Turn on both public readings and public location, and check the monitor has a location in the app's **Settings** and at least one reading. The map may be cached for up to 60 seconds, and can briefly show older data while it refreshes.
 
 ## BLE responses look truncated
 

@@ -10,7 +10,7 @@ it on your phone with `make dev:prod`.
 ## What it does
 
 - **Add a monitor.** Pair with the passkey on its screen, register it if it's
-  new, choose Wi-Fi and confirm the location. See
+  new, choose Wi-Fi and enter its address. See
   [Register a device](../register-device/).
 - **Online and live views.** Last-hour average and history from the backend,
   plus a live reading over Bluetooth when you're nearby. Temperature and
@@ -18,7 +18,8 @@ it on your phone with `make dev:prod`.
   60-second sensor burst. A new monitor's first online reading usually lands
   within 1–2 minutes, and at most about 5.
 - **Monitor settings.** Everything the dashboard has, including the device
-  ID, plus Wi-Fi, location, device details and factory reset. The app is also the only place to replace
+  ID, plus Wi-Fi, device details and factory reset. You can change the
+  monitor's address from anywhere, with no Bluetooth. The app is also the only place to replace
   a monitor's key: while connected, it makes a new key and sends it
   to the monitor in one step.
 - **Your account.** Tap your avatar to pick light or dark mode, open

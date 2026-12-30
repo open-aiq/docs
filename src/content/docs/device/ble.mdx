@@ -68,10 +68,13 @@ SSID:Your network
 PASS:Your password
 LAT:24.8607
 LON:67.0011
+ADDR:1 Example Street, Karachi
+LOCTIME:1793700000        -> when the phone took the location (Unix seconds)
 SAVE                      -> persists and joins Wi-Fi
 ```
 
-Setters only change memory until `SAVE`. Values may contain colons; secrets
+Send `ADDR` and `LOCTIME` after both coordinates, because a new `LAT` or `LON`
+clears them. Setters only change memory until `SAVE`. Values may contain colons; secrets
 are never echoed. `SAVE` replies `SAVE_BEGIN`, then `WIFI_CONNECTING` and
 `SAVE_OK` plus `IP:<ip>`, or `SAVE_FAILED:WIFI`. If storage fails, it replies
 `SAVE_FAILED:STORAGE` with no `WIFI_CONNECTING`. Either way, `SAVE_END` closes

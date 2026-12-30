@@ -77,7 +77,7 @@ const cards: Card[] = [
     title: 'Monitor → backend',
     tech: 'HTTPS',
     body: 'Every 10 minutes the monitor uploads an averaged reading, sends any log events and asks whether an approved update is waiting. Each request carries its ID, secret key and firmware version.',
-    chips: ['POST /data', 'POST /device/logs', 'GET /device/ota', 'X-Device-ID', 'X-Device-Key', 'X-Firmware-Version'],
+    chips: ['POST /data', 'POST /device/logs', 'POST /device/location', 'GET /device/ota', 'X-Device-ID', 'X-Device-Key', 'X-Firmware-Version'],
     links: [
       { href: '/device/telemetry/', label: 'Telemetry' },
       { href: '/device/ota/', label: 'Firmware updates and logs' },
