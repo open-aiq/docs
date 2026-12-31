@@ -81,7 +81,8 @@
           { "version": "0.4.14", "info": "project board workflow" },
           { "version": "0.4.15", "info": "contract pins" },
           { "version": "0.4.16", "info": "memory fix" },
-          { "version": "0.4.17", "info": "Location once" }
+          { "version": "0.4.17", "info": "Location once" },
+          { "version": "0.4.18", "info": "CI checks" }
         ],
         "app": [
           { "version": "0.4.1", "info": "First release" },
