@@ -50,7 +50,8 @@
           { "version": "0.4.10", "info": "Location log" },
           { "version": "0.4.11", "info": "Admin panel" },
           { "version": "0.4.12", "info": "CI checks" },
-          { "version": "0.4.13", "info": "Test notifications" }
+          { "version": "0.4.13", "info": "Test notifications" },
+          { "version": "0.4.14", "info": "Database diagram" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
