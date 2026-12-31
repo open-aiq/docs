@@ -65,7 +65,8 @@
           { "version": "0.4.11", "info": "Location wording" },
           { "version": "0.4.12", "info": "Admin panel" },
           { "version": "0.4.13", "info": "Landing page" },
-          { "version": "0.4.14", "info": "Node 26" }
+          { "version": "0.4.14", "info": "Node 26" },
+          { "version": "0.4.15", "info": "Geist 6" }
         ],
         "firmware": [
           { "version": "0.4.0", "info": "Proto2 pins" },
