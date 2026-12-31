@@ -5,7 +5,7 @@ NODE_PIN := $(shell cat .nvmrc)
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check refs\:check api\:sync prototype\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check workflows\:check verify clean
+.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check refs\:check api\:sync prototype\:sync registry\:add api\:check erd\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check workflows\:check verify clean
 
 ## help: Show available commands
 help:
@@ -65,11 +65,11 @@ refs\:check:
 	node scripts/check-refs.mjs $${REF:+--ref "$$REF"} $${component:+--component "$$component"}
 
 ##.
-## api:sync: Copy the backend Swagger snapshot and problem catalog — make api:sync [TAG=v0.4.4 | SWAGGER=../backend/docs/swagger.yaml]
+## api:sync: Copy the backend's Swagger snapshot, problem catalog and database diagram data — make api:sync [TAG=v0.4.4 | SWAGGER=../backend/docs/swagger.yaml]
 api\:sync:
 	@if [ -n "$(TAG)" ]; then \
 		dir="$$(mktemp -d)"; \
-		for file in swagger.yaml problems.json; do \
+		for file in swagger.yaml problems.json erd.json; do \
 			curl -fsSL "https://raw.githubusercontent.com/open-aiq/backend/$(TAG)/docs/$$file" -o "$$dir/$$file" || exit 1; \
 		done; \
 		$(NPM) run sync:api -- "$$dir/swagger.yaml"; \
@@ -89,6 +89,10 @@ registry\:add:
 ## api:check: Check the API snapshot against the backend's latest release, and say which side is behind
 api\:check:
 	$(NPM) run check:api
+
+## erd:check: Check that the database diagram has a tidy place for every table
+erd\:check:
+	$(NPM) run check:erd
 
 ##.
 ## tokens:sync: Generate the docs, frontend and app theme files and the firmware's AQI bands from src/data/tokens.json
@@ -117,13 +121,14 @@ brand\:check:
 workflows\:check:
 	@bash scripts/check-workflow-json.sh
 
-## verify: Run workflows:check, the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build, links:check and api:check
+## verify: Run workflows:check, the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build, links:check, erd:check and api:check
 # api:check stays out of `validate`, which the deploy and registry workflows
 # also run: a new backend release would block them until the snapshot syncs.
 # It runs last, so docs written ahead of a release still get every other check.
 verify:
 	@$(MAKE) --no-print-directory workflows:check
 	$(NPM) run validate
+	$(NPM) run check:erd
 	$(NPM) run check:api
 
 ## clean: Remove build output and Astro's cache

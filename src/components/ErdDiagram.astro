@@ -1,0 +1,299 @@
+---
+// The database diagram: every table, column, key, index and relation in the
+// backend's Ent schema, from the snapshot `make api:sync` copies in. Tables
+// sit where src/data/erd-layout.json puts them; src/lib/erd/layout.ts works
+// out the sizes and lines, so the picture is plain HTML and SVG from the
+// build. It scrolls sideways when the page is too narrow.
+//
+// Every table and column has its ID as an anchor (#devices, #devices.id), and
+// is a button that opens its details, with a link to the line of code that
+// defines it. All the text comes from the schema's comments.
+import type { Erd, Table } from '../lib/erd/layout'
+import { mismatches, pathOf, place, SIZE } from '../lib/erd/layout'
+import { schemaLines, type CodeLine } from '../lib/extract/ent'
+import { extract } from '../lib/code-ref'
+import data from '../assets/openapi/erd.json'
+import layout from '../data/erd-layout.json'
+
+const erd = data as Erd
+for (const problem of mismatches(erd, layout)) console.warn(`[erd] ${problem}`)
+
+const placed = place(erd, layout)
+const code = await extract<Record<string, CodeLine>>('backend', (read) =>
+  schemaLines(read, erd.tables, (error) => console.warn(`[erd] ${error.message}. Showing it without a code link.`)), {})
+
+type Part = { id: string; kind: string; description?: string; facts: [string, string][] }
+const list = (columns: string[]) => columns.join(', ')
+const factsOf = (table: Table): [string, string][] => [
+  ['Primary key', list(table.primaryKey)],
+  ...erd.relations
+    .filter((r) => r.from.table === table.id)
+    .map((r): [string, string] => [
+      r.oneToOne ? 'One to one' : 'Many to one',
+      `${list(r.from.columns)} → ${r.to.table}.${list(r.to.columns)}; on delete ${r.onDelete.toLowerCase()}, on update ${r.onUpdate.toLowerCase()} (${r.name})`,
+    ]),
+  ...table.indexes.map((i): [string, string] => [
+    i.unique ? 'Unique index' : 'Index',
+    `${list(i.columns.map((c) => (i.descending?.includes(c) ? `${c} desc` : c)))}${i.method ? ` using ${i.method}` : ''}${i.where ? ` where ${i.where}` : ''} (${i.name})`,
+  ]),
+]
+const parts: Part[] = erd.tables.flatMap((table) => [
+  { id: table.id, kind: 'Table', description: table.description, facts: factsOf(table) },
+  ...table.columns.map((column): Part => ({
+    id: column.id,
+    kind: 'Column',
+    description: column.description,
+    facts: [
+      ['Type', column.type],
+      ['Can be null', column.nullable ? 'yes' : 'no'],
+      ...(column.unique ? [['Unique', 'yes'] as [string, string]] : []),
+      ...(column.identity ? [['Numbered by', 'the database'] as [string, string]] : []),
+      ...(column.default !== undefined ? [['Default', column.default] as [string, string]] : []),
+      ...(column.enum ? [['Values', list(column.enum)] as [string, string]] : []),
+      ...erd.relations
+        .filter((r) => r.from.table === table.id && r.from.columns.includes(column.name))
+        .map((r): [string, string] => ['Points to', `${r.to.table}.${r.to.columns[r.from.columns.indexOf(column.name)]}`]),
+    ],
+  })),
+])
+const partOf = new Map(parts.map((part) => [part.id, part]))
+const explained = layout.explain.filter((id) => partOf.has(id))
+const px = (n: number) => `${n}px`
+const boxStyle = (box: { x: number; y: number; width: number; height: number }) =>
+  `left:${px(box.x)};top:${px(box.y)};width:${px(box.width)};height:${px(box.height)}`
+// The "many" end of a line spreads into three where it meets the table.
+const foot = ([[x, y], [next]]: [number, number][]) => {
+  const out = next > x ? 7 : -7
+  return `M${x + out} ${y}L${x} ${y - 4}M${x + out} ${y}L${x} ${y + 4}`
+}
+const bar = (points: [number, number][]) => {
+  const [[near], [x, y]] = points.slice(-2)
+  const at = x + (near > x ? 5 : -5)
+  return `M${at} ${y - 4}L${at} ${y + 4}`
+}
+---
+
+<div class="oa-erd not-content">
+  <div class="scroller oa-panel" role="region" aria-label="Database diagram" tabindex="0">
+    <div class="canvas" style={`width:${px(placed.width)};height:${px(placed.height)};--header:${px(SIZE.header)};--row:${px(SIZE.row)};--note:${px(SIZE.note)};--notes-padding:${px(SIZE.notesPadding)}`}>
+      {placed.areas.map((area) => (
+        <div class="area" data-area={area.id} style={boxStyle(area)}><span>{area.label}</span></div>
+      ))}
+      <svg width={placed.width} height={placed.height} aria-hidden="true">
+        {placed.lines.map(({ relation, points }) => (
+          <g>
+            <path d={pathOf(points)} />
+            <path d={relation.oneToOne ? bar([...points].reverse()) : foot(points)} />
+            <path d={bar(points)} />
+          </g>
+        ))}
+      </svg>
+      {placed.cards.map((card) => (
+        <section class="card" data-area={card.area} id={card.table.id} style={boxStyle(card)} aria-label={`${card.table.id} table`}>
+          <button type="button" class="name" popovertarget={`about:${card.table.id}`}>
+            <strong>{card.table.id}</strong>
+            {explained.includes(card.table.id) && <span class="dot"><span class="sr-only">, explained below</span></span>}
+          </button>
+          <ul>
+            {card.columns.map((column) => (
+              <li id={column.id}>
+                <button type="button" popovertarget={`about:${column.id}`}>
+                  <span class="key">
+                    {column.primaryKey ? <abbr title="Primary key">PK</abbr> : column.foreignKey ? <abbr title="Foreign key">FK</abbr> : column.unique ? <abbr title="Unique">U</abbr> : null}
+                  </span>
+                  <span class="column">{column.name}</span>
+                  {explained.includes(column.id) && <span class="dot"><span class="sr-only">, explained below</span></span>}
+                  <span class="type">{column.type}{column.nullable && <abbr title="Can be null">?</abbr>}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {card.notes.length > 0 && (
+            <ul class="notes">
+              {card.notes.map((lines) => <li>{lines.map((line) => <span>{line} </span>)}</li>)}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  </div>
+
+  <p class="legend">
+    <span><b>PK</b> primary key</span>
+    <span><b>FK</b> foreign key</span>
+    <span><b>U</b> unique</span>
+    <span><b>?</b> can be null</span>
+    <span><i class="dot"></i> explained below</span>
+    <span>
+      <svg width="34" height="12" aria-hidden="true"><path d="M1 2L8 6L1 10M1 6H33M28 2V10" /></svg>
+      many to one
+    </span>
+  </p>
+
+  {parts.map((part) => (
+    <div popover id={`about:${part.id}`} class="about" role="dialog" aria-label={part.id} tabindex="-1" autofocus>
+      <p class="kind">{part.kind}</p>
+      <p class="title"><code>{part.id}</code></p>
+      {part.description && <p>{part.description}</p>}
+      <dl>{part.facts.map(([name, value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <p class="links">
+        <a href={`#${part.id}`} onclick="this.closest('[popover]').hidePopover()">Link to this</a>
+        {code[part.id] && <a href={code[part.id].url}>{code[part.id].label}</a>}
+      </p>
+    </div>
+  ))}
+</div>
+
+<h2 id="worth-knowing">Worth knowing</h2>
+<dl class="oa-erd-explained">
+  {explained.map((id) => (
+    <div>
+      <dt><a href={`#${id}`}><code>{id}</code></a></dt>
+      <dd>
+        {partOf.get(id)!.description}
+        {code[id] && <a class="code" href={code[id].url}>{code[id].label}</a>}
+      </dd>
+    </div>
+  ))}
+</dl>
+
+<style is:global>
+  /* The diagram needs the full text column, so this page keeps it at 52rem
+     on narrower screens too. */
+  :root:has(.oa-erd) { --sl-content-width: 52rem; }
+</style>
+
+<style>
+  .scroller { overflow-x: auto; }
+  .scroller:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .canvas { position: relative; margin-inline: auto; font-size: 12px; line-height: 1; }
+  .area, .card, .canvas > svg { position: absolute; }
+  .canvas > svg { inset: 0; }
+
+  .area, .card { --tint: var(--oa-outline); }
+  [data-area='updates'] { --tint: var(--oa-wood); }
+  [data-area='monitors'] { --tint: var(--oa-sage); }
+  [data-area='readings'] { --tint: var(--oa-accent); }
+  [data-area='access'] { --tint: var(--oa-tertiary); }
+
+  .area {
+    border-radius: var(--oa-radius-xl);
+    background: color-mix(in srgb, var(--tint) 11%, transparent);
+  }
+  .area span {
+    position: absolute;
+    top: 8px;
+    left: 16px;
+    color: var(--sl-color-gray-2);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  svg path { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.4; stroke-linecap: round; }
+
+  .card {
+    overflow: hidden;
+    border-radius: var(--oa-radius-md);
+    background: var(--oa-raised);
+    box-shadow: 0 0 0 1px var(--sl-color-hairline), var(--oa-shadow-rest);
+  }
+  .card, .card li { scroll-margin: 6rem 2rem; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    margin: 0;
+    padding: 0 10px 0 6px;
+    border: 0;
+    background: none;
+    color: var(--sl-color-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: -2px; }
+  .name {
+    height: var(--header);
+    padding-inline: 12px 10px;
+    background: color-mix(in srgb, var(--tint) 24%, transparent);
+    color: var(--sl-color-white);
+    font-size: 13px;
+  }
+  .card li button { height: var(--row); }
+  .card li button:hover { background: color-mix(in srgb, var(--tint) 12%, transparent); }
+  .card li:target button,
+  .card:target .name { background: color-mix(in srgb, var(--oa-highlight) 38%, transparent); }
+  .key { flex: none; width: 19px; color: var(--sl-color-text-accent); font-size: 9.5px; font-weight: 700; text-align: center; }
+  .column { white-space: nowrap; }
+  .type { margin-inline-start: auto; color: var(--sl-color-gray-3); font-size: 11px; white-space: nowrap; }
+  abbr { text-decoration: none; }
+  .dot {
+    flex: none;
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--oa-highlight);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--oa-ink) 35%, transparent);
+  }
+  .notes {
+    padding: var(--notes-padding) 10px;
+    color: var(--sl-color-gray-3);
+    font-size: 10.5px;
+  }
+  .notes span { display: block; height: var(--note); line-height: var(--note); white-space: nowrap; }
+  .notes span + span { padding-inline-start: 8px; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    margin: 0.75rem 0 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .legend b { color: var(--sl-color-text-accent); }
+
+  .about {
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    outline: none;
+    margin: auto;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: var(--oa-radius-lg);
+    background: var(--oa-raised);
+    color: var(--sl-color-text);
+    box-shadow: var(--oa-shadow-lift);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+  .about p { margin: 0 0 0.5rem; }
+  .about .kind { margin: 0; color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+  .about .title { color: var(--sl-color-white); font-weight: 600; }
+  .about dl { margin: 0.25rem 0 0.75rem; }
+  .about dl div { display: flex; gap: 0.75rem; padding-block: 0.15rem; }
+  .about dt { flex: none; width: 6.5rem; color: var(--sl-color-gray-3); }
+  .about dd { margin: 0; overflow-wrap: anywhere; }
+  .about .links { display: flex; justify-content: space-between; margin: 0; }
+  .about a { color: var(--sl-color-text-accent); }
+
+  @media print { .canvas { zoom: 0.85; } }
+
+  .oa-erd-explained dt { margin-top: 1rem; }
+  .oa-erd-explained dd { margin: 0.15rem 0 0; padding: 0; }
+  .oa-erd-explained .code { margin-inline-start: 0.35rem; font-size: var(--sl-text-sm); }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

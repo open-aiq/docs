@@ -1,0 +1,21 @@
+---
+// An inline link to a table or column on the database diagram. A name that
+// isn't in the shipped schema fails the build, so pages can't mention a part
+// that's gone.
+//
+//   <DbRef table="device_readings" column="pm2_5" />
+import erd from '../assets/openapi/erd.json'
+
+interface Props {
+  table: string
+  column?: string
+}
+
+const { table, column } = Astro.props
+const found = erd.tables.find((t) => t.id === table)
+if (!found) throw new Error(`<DbRef>: the database has no table \`${table}\``)
+if (column && !found.columns.some((c) => c.name === column)) throw new Error(`<DbRef>: \`${table}\` has no column \`${column}\``)
+const id = column ? `${table}.${column}` : table
+---
+
+<a href={`/reference/database/#${id}`}><code>{id}</code></a>

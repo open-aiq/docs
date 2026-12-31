@@ -1,0 +1,22 @@
+---
+title: Database
+description: Every table and column in the Open AIQ database, and how they connect.
+tableOfContents: false
+---
+
+import DbRef from "../../../components/DbRef.astro";
+import ErdDiagram from "../../../components/ErdDiagram.astro";
+
+Everything the backend stores, drawn from its code at the latest release.
+Follow the lines to see what belongs to what: nearly all of it leads to
+<DbRef table="devices" />. Pick any table or column to see what it's for and
+where it's defined.
+
+<ErdDiagram />
+
+## Link to a part
+
+Every table and column has its own address, such as
+[`/reference/database/#ota_jobs.status`](#ota_jobs.status). On these pages,
+`<DbRef table="ota_jobs" column="status" />` writes that link, and the build
+fails if the name is no longer in the database.

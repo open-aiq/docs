@@ -13,6 +13,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { erdParts } from '../src/lib/extract/ent.ts'
 import { bleProtocol, deviceTimings, nvsLayout, SCHEDULE_FILE } from '../src/lib/extract/device.ts'
 import { makeHelp } from '../src/lib/extract/make.ts'
 import { boardPins } from '../src/lib/extract/pins.ts'
@@ -21,13 +22,17 @@ import { githubToken } from './lib/github-token.mjs'
 
 const { values } = parseArgs({ options: { ref: { type: 'string' }, component: { type: 'string' } } })
 const registry = JSON.parse(await readFile('src/data/versions.json', 'utf8'))
+const erdLayout = JSON.parse(await readFile('src/data/erd-layout.json', 'utf8'))
 const token = githubToken()
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'open-aiq-docs', ...(token && { Authorization: `Bearer ${token}` }) }
 
 // What each component is checked for, beyond its <CodeRef>s.
 const extractors = {
   firmware: { 'BLE lines': async (r) => (await bleProtocol(r)).lines, 'NVS rows': nvsLayout, timings: deviceTimings, 'pin lines': async (r) => (await boardPins(r)).lines, 'make targets': makeHelp },
-  backend: { 'make targets': makeHelp },
+  // The diagram's layout is checked against a ref you name, such as main, so a
+  // new table shows up here before it ships. At the shipped release the build
+  // puts an unplaced table in a "New" area instead of failing.
+  backend: { 'make targets': makeHelp, ...(values.ref && { 'database parts': (r) => erdParts(r, erdLayout) }) },
   frontend: { 'make targets': makeHelp },
   app: { 'make targets': makeHelp },
   hardware: { 'make targets': makeHelp },
@@ -73,10 +78,11 @@ function reader(component, repo, ref) {
 
 // Every <CodeRef ...> in the pages and components under src/, by its literal
 // props (single or double quoted), and every timing('NAME') the prose reads
-// from src/data/device-timing.ts.
+// from src/data/device-timing.ts, and every <DbRef> to the database.
 async function pageRefs() {
   const refs = []
   const timings = []
+  const parts = []
   const problems = []
   async function walk(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -93,12 +99,13 @@ async function pageRefs() {
           if (!component || !file || /\{/.test(tag)) problems.push(`${path}: ${tag} needs literal component and path props`)
           else refs.push({ page: path, component, path: file, symbol: prop('symbol') })
         }
+        for (const [, table, column] of text.matchAll(/<DbRef\s+table="([^"]+)"(?:\s+column="([^"]+)")?\s*\/>/g)) parts.push({ page: path, id: column ? `${table}.${column}` : table })
         for (const [, name] of text.matchAll(/\btiming\(\s*['"](\w+)['"]\s*\)/g)) timings.push({ page: path, name })
       }
     }
   }
   await walk('src')
-  return { refs, timings, problems }
+  return { refs, timings, parts, problems }
 }
 
 const only = values.component ? (aliases[values.component] ?? values.component) : null
@@ -112,7 +119,7 @@ if (only && !Object.hasOwn(extractors, only)) {
   process.exit(1)
 }
 
-const { refs, timings: timingRefs, problems: failures } = await pageRefs()
+const { refs, timings: timingRefs, parts: partRefs, problems: failures } = await pageRefs()
 for (const component of Object.keys(extractors)) {
   if (only && component !== only) continue
   const repo = component === 'docs' ? 'open-aiq/docs' : registry.components[component].repo
@@ -133,6 +140,8 @@ for (const component of Object.keys(extractors)) {
       if (run === deviceTimings)
         for (const t of timingRefs)
           if (!result.some((timing) => timing.name === t.name)) failures.push(`${t.page}: timing('${t.name}') names no const in ${SCHEDULE_FILE}`)
+      if (what === 'database parts')
+        for (const part of partRefs) if (!result.includes(part.id)) failures.push(`${part.page}: <DbRef> names \`${part.id}\`, which isn't in the database`)
     } catch (error) {
       failures.push(`${component}: ${error.message}`)
     }
