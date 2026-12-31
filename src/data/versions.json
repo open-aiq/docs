@@ -92,7 +92,8 @@
           { "version": "0.4.6", "info": "Material UI" },
           { "version": "0.4.7", "info": "ble_wire rename" },
           { "version": "0.4.8", "info": "Native sign-in" },
-          { "version": "0.4.9", "info": "Address form" }
+          { "version": "0.4.9", "info": "Address form" },
+          { "version": "0.4.10", "info": "CI checks" }
         ],
         "hardware": [
           { "version": "0.4.0", "info": "Proto2 rev B" },
