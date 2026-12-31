@@ -31,6 +31,13 @@ endpoints. Resources are scoped to the signed-in owner.
 Mobile tokens come from Clerk's Native API, so enable it in the Clerk
 dashboard too.
 
+## Admin authentication
+
+Routes under `/admin` take the same session token, but the user must be an
+admin. Everyone else gets `403 admin-required`. `GET /admin/me` is the cheap way
+to check. Admins can only turn sharing off, so `is_public` and
+`is_location_public` accept only `false` there.
+
 ## Device authentication
 
 Devices upload with two headers:

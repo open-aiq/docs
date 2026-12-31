@@ -23,6 +23,27 @@ In **Monitor settings** you can rename a monitor, mark it indoor or outdoor, mak
 
 The [mobile app](./app/) has the same views, plus live readings, firmware updates and device logs.
 
+## Admin pages
+
+If you're an admin, your avatar menu has an **Admin** link. Pages show values as
+plain text; pick **Edit** to change them. The sidebar shows the menu for where you
+are, and the trail at the top takes you back.
+
+- **Users.** Search by name or email, or show only active or suspended accounts,
+  then open someone. The sidebar has their
+  **Profile**, **Monitors** and **Account access**, where you can suspend, restore
+  or delete the account.
+- **Monitors.** Search every monitor by name or device ID, or show only public or
+  private ones. Open one for its **Readings**, **History**, **Locations**, **Logs**
+  and **Settings**. You can filter logs by the levels and
+  tags the monitor has logged, such as `warn` or `wifi`. You can turn sharing off, but only the owner can turn it on.
+- **Admins.** Invite someone by email, or remove them. You can show only admins or
+  only open invitations. Someone new gets a sign-up
+  email. Someone with an account gets access on their next visit, so let them know.
+
+Admins can't be suspended or deleted until their admin access is removed, and the
+last admin can't be removed.
+
 ## Your account
 
 Open your avatar and pick **Manage account**. There you can:

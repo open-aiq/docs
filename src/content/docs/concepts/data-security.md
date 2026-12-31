@@ -11,6 +11,7 @@ Each caller has its own credential and reaches only its part of the API:
 | --- | --- | --- |
 | Dashboard | Clerk session token<br />`Authorization: Bearer …` | The signed-in owner's devices. The token's origin (`azp`) must be in `CLERK_AUTHORIZED_PARTIES`. |
 | Mobile app | Clerk session token | Same as the dashboard, plus registering devices and replacing their keys. Mobile tokens have no origin; they're accepted when `CLERK_ALLOW_NATIVE_CLIENTS=true`. |
+| Admin | Clerk session token of a user in the `admins` table | Every account and its devices, under `/admin` |
 | Monitor | `X-Device-ID`<br />`X-Device-Key` | Its own:<br />Readings<br />Logs<br />Update job |
 | Release pipeline | `Authorization: Bearer <FIRMWARE_PUBLISH_TOKEN>` | Publishing firmware releases only |
 | Anyone | none | Public device pages<br />The map<br />Only for devices an owner made public |
@@ -28,6 +29,12 @@ sheet, so the app never sees your password. Signing out of the app leaves that
 browser signed in to GitHub, so sign out there too on a shared phone. The
 session is kept in the iOS Keychain or Android's Keystore-backed storage,
 never in a plain file.
+
+Admin access starts as an invitation to an email address. It's taken up by the
+first account that visits with that address as its verified primary email, and
+from then on it belongs to that account, not the address. The very first admin
+comes from the backend's `ADMIN_SEED_EMAIL`, which only counts while there are no
+admins.
 
 ## Transport
 
@@ -52,13 +59,13 @@ browser, the app or a monitor. I use it for two things:
 - **Request logs.** Each request is logged with its IP address, the time, the
   path and the result. That's how I spot abuse and track down problems. The
   logs stay with my hosting provider, Render, which deletes them after a set
-  period. Only I can read them, and I never use them to track people or share
-  them with anyone.
+  period.
 
 ## Keeping secrets out of Git
 
 Never commit `.env` files, Clerk secret keys, device keys, firmware built with
-`MOCK_*` values, database dumps, signing keystores, or release tokens. Clerk
+`MOCK_*` values, database dumps, signing keystores, release tokens, or the Firebase service account key
+(`FIREBASE_SERVICE_ACCOUNT`). Clerk
 *publishable* keys are designed to be public. The backend redacts authorization
 and device-key headers in its logs, and the firmware never logs secrets, since
 device logs are uploaded.

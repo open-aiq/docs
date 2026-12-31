@@ -11,7 +11,7 @@ const rows: Row[] = [
   { icon: online ? 'online' : 'offline', label: online ? 'Online' : 'Offline', description: seen, tone: online },
   isPublic
     ? { icon: 'public', label: 'Public', description: 'Readings are shared publicly' }
-    : { icon: 'private', label: 'Private', description: 'Readings are visible only to you' },
+    : { icon: 'private', label: 'Private', description: 'Readings aren’t shown publicly' },
   outdoor
     ? { icon: 'outdoor', label: 'Outdoor', description: 'Sensor is installed outdoors' }
     : { icon: 'indoor', label: 'Indoor', description: 'Sensor is installed indoors' },
