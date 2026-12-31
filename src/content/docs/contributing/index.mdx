@@ -359,6 +359,11 @@ make tokens:sync  # after changing src/data/tokens.json
   `../frontend`, `../app` and `../device`. `make verify` fails if they drift.
 - Don't hand-edit the generated API pages or the Swagger snapshot. Each
   backend release syncs them, and `make api:sync` does it by hand.
+- `make api:check` compares that snapshot with the latest backend release,
+  because the API reference covers what's live. `make verify` and pull requests
+  run it. If your docs describe an API change that hasn't shipped, it fails
+  until the backend release is out. The message says which side is behind and
+  what to run.
 - Shared icons come from `make icons:sync` (needs Flutter and fonttools), and
   the logo from `make brand:sync`.
 
