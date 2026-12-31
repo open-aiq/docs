@@ -48,7 +48,8 @@
           { "version": "0.4.8", "info": "City air" },
           { "version": "0.4.9", "info": "City fix" },
           { "version": "0.4.10", "info": "Location log" },
-          { "version": "0.4.11", "info": "Admin panel" }
+          { "version": "0.4.11", "info": "Admin panel" },
+          { "version": "0.4.12", "info": "CI checks" }
         ],
         "frontend": [
           { "version": "0.4.0", "info": "Local time" },
