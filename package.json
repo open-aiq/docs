@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "astro dev",
@@ -25,21 +25,20 @@
     "test:refs": "node --test \"src/lib/extract/*.test.ts\""
   },
   "dependencies": {
-    "@astrojs/starlight": "0.42.0",
+    "@astrojs/starlight": "0.43.4",
     "@fontsource-variable/geist": "5.2.9",
-    "astro": "7.3.1",
-    "starlight-openapi": "0.26.2"
+    "astro": "7.5.6",
+    "starlight-openapi": "0.27.4"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.6",
-    "sharp": "0.35.4",
+    "@astrojs/check": "0.9.12",
+    "sharp": "0.35.6",
     "typescript": "5.9.3"
   },
   "overrides": {
     "form-data": "4.0.6"
   },
   "allowScripts": {
-    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true
   }
 }
