@@ -86,7 +86,7 @@ registry\:add:
 	@test -n "$(COMPONENT)" -a -n "$(VERSION)" -a -n "$(INFO)" || { echo 'usage: make registry:add COMPONENT=<component> VERSION=<x.y.z> INFO="<1-3 words>"'; exit 1; }
 	node scripts/add-release.mjs "$(COMPONENT)" "$(VERSION)" "$(INFO)"
 
-## api:check: Check the API snapshot against the backend's latest release
+## api:check: Check the API snapshot against the backend's latest release, and say which side is behind
 api\:check:
 	$(NPM) run check:api
 
@@ -113,9 +113,13 @@ brand\:check:
 	$(NPM) run check:brand
 
 ##.
-## verify: Run the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build and links:check
+## verify: Run the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build, links:check and api:check
+# api:check stays out of `validate`, which the deploy and registry workflows
+# also run: a new backend release would block them until the snapshot syncs.
+# It runs last, so docs written ahead of a release still get every other check.
 verify:
 	$(NPM) run validate
+	$(NPM) run check:api
 
 ## clean: Remove build output and Astro's cache
 clean:

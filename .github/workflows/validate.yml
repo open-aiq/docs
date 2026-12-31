@@ -22,6 +22,8 @@ jobs:
         run: npm ci
       - name: Check backend API snapshot
         run: npm run check:api
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Validate and build
         run: npm run validate
         env:

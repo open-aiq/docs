@@ -10,7 +10,6 @@
 //
 // Exits 1 and names each broken reference. GITHUB_TOKEN, GH_TOKEN or a
 // signed-in `gh` lifts the anonymous rate limit.
-import { execFileSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -18,17 +17,11 @@ import { bleProtocol, deviceTimings, nvsLayout, SCHEDULE_FILE } from '../src/lib
 import { makeHelp } from '../src/lib/extract/make.ts'
 import { boardPins } from '../src/lib/extract/pins.ts'
 import { lineOf, RefError } from '../src/lib/extract/source.ts'
+import { githubToken } from './lib/github-token.mjs'
 
 const { values } = parseArgs({ options: { ref: { type: 'string' }, component: { type: 'string' } } })
 const registry = JSON.parse(await readFile('src/data/versions.json', 'utf8'))
-const ghToken = () => {
-  try {
-    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  } catch {
-    return ''
-  }
-}
-const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ghToken()
+const token = githubToken()
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'open-aiq-docs', ...(token && { Authorization: `Bearer ${token}` }) }
 
 // What each component is checked for, beyond its <CodeRef>s.
