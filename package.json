@@ -14,6 +14,7 @@
     "preview": "astro preview",
     "sync:api": "node scripts/sync-api.mjs",
     "check:api": "node scripts/check-api-drift.mjs",
+    "check:erd": "node scripts/check-erd.mjs",
     "check:node": "node scripts/check-node.mjs",
     "check:versions": "node scripts/check-versions.mjs",
     "sync:tokens": "node scripts/build-tokens.mjs",
@@ -22,7 +23,7 @@
     "check:brand": "node scripts/build-brand.mjs --check",
     "check:links": "node scripts/check-links.mjs",
     "check:refs": "node scripts/check-refs.mjs",
-    "test:refs": "node --test \"src/lib/extract/*.test.ts\""
+    "test:refs": "node --test \"src/lib/*/*.test.ts\""
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.4",

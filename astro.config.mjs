@@ -84,6 +84,7 @@ export default defineConfig({
             { label: "Visual playground", link: "/contributing/visual-playground/" },
             { label: "API conventions", link: "/reference/api/" },
             { label: "API errors", link: "/reference/errors/" },
+            { label: "Database", link: "/reference/database/" },
           ],
         },
         ...openAPISidebarGroups,

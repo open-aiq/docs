@@ -1,4 +1,4 @@
-// Checks the committed API snapshot (swagger.yaml and problems.json) against
+// Checks the committed API snapshot (swagger.yaml, problems.json and erd.json) against
 // the backend's latest release, because the API reference documents what's
 // live, not the backend's main branch. OPENAIQ_API_SPEC_URL compares with any
 // swagger.yaml instead.
@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { githubToken } from "./lib/github-token.mjs";
 
 const REPO = "open-aiq/backend";
-const FILES = ["swagger.yaml", "problems.json"];
+const FILES = ["swagger.yaml", "problems.json", "erd.json"];
 
 class CheckError extends Error {}
 
@@ -40,7 +40,7 @@ async function latestRelease() {
 const releaseFiles = (ref) =>
   `https://raw.githubusercontent.com/${REPO}/${ref}/docs/swagger.yaml`;
 
-// Compares problems.json as data, so formatting doesn't count as a change.
+// Compares the JSON files as data, so formatting doesn't count as a change.
 function normalize(file, text) {
   return file.endsWith(".json")
     ? JSON.stringify(JSON.parse(text))

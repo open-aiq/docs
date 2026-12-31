@@ -1,0 +1,46 @@
+{
+  "areas": [
+    {
+      "id": "updates",
+      "label": "Firmware updates",
+      "tables": [
+        { "id": "firmware_releases", "row": 1, "column": 1 },
+        { "id": "ota_jobs", "row": 2, "column": 1 }
+      ]
+    },
+    {
+      "id": "monitors",
+      "label": "Monitors",
+      "tables": [
+        { "id": "devices", "row": 1, "column": 2 },
+        { "id": "device_logs", "row": 2, "column": 2 }
+      ]
+    },
+    {
+      "id": "readings",
+      "label": "Places and readings",
+      "tables": [
+        { "id": "location_logs", "row": 1, "column": 3 },
+        { "id": "device_readings", "row": 2, "column": 3 }
+      ]
+    },
+    {
+      "id": "access",
+      "label": "People and phones",
+      "tables": [
+        { "id": "admins", "row": 3, "column": 1 },
+        { "id": "push_tokens", "row": 3, "column": 2 }
+      ]
+    }
+  ],
+  "explain": [
+    "devices.device_id",
+    "devices.device_key",
+    "devices.is_location_public",
+    "location_logs",
+    "device_readings.location_log_id",
+    "device_readings.aqi",
+    "ota_jobs.status",
+    "admins.clerk_user_id"
+  ]
+}

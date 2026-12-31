@@ -12,6 +12,8 @@ if (!source) {
 const destination = resolve("src/assets/openapi/swagger.yaml");
 const problemSource = join(dirname(resolve(source)), "problems.json");
 const problemDestination = resolve("src/assets/openapi/problems.json");
+const erdSource = join(dirname(resolve(source)), "erd.json");
+const erdDestination = resolve("src/assets/openapi/erd.json");
 let contents;
 try {
   contents = await readFile(resolve(source), "utf8");
@@ -50,3 +52,24 @@ if (
 }
 await writeFile(problemDestination, `${JSON.stringify(problems, null, 2)}\n`);
 console.log(`Synchronized ${problemDestination} from ${problemSource}`);
+
+// The database diagram's data, drawn at /reference/database/.
+let erd;
+try {
+  erd = JSON.parse(await readFile(erdSource, "utf8"));
+} catch (error) {
+  console.error(`Unable to read the database diagram's data: ${error.message}`);
+  process.exit(1);
+}
+if (
+  erd.version !== 1 ||
+  !erd.tables?.length ||
+  !Array.isArray(erd.relations)
+) {
+  console.error(
+    "Expected version 1 of the database diagram's data, with tables and relations.",
+  );
+  process.exit(1);
+}
+await writeFile(erdDestination, `${JSON.stringify(erd, null, 2)}\n`);
+console.log(`Synchronized ${erdDestination} from ${erdSource}`);
