@@ -62,7 +62,8 @@
           { "version": "0.4.9", "info": "clearer errors" },
           { "version": "0.4.10", "info": "City air" },
           { "version": "0.4.11", "info": "Location wording" },
-          { "version": "0.4.12", "info": "Admin panel" }
+          { "version": "0.4.12", "info": "Admin panel" },
+          { "version": "0.4.13", "info": "Landing page" }
         ],
         "firmware": [
           { "version": "0.4.0", "info": "Proto2 pins" },
