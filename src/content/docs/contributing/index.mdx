@@ -42,6 +42,11 @@ set up one, the rest feel familiar.
 5. Commit in the layout below, then open a pull request into `main`. `main`
    only takes pull requests, and CI must pass.
 
+6. In the backend, dashboard, app and hardware repositories, choose **Merge
+   when ready**. Two changes can pass alone and break together, so a merge
+   queue runs CI once more on `main` plus your change and anything ahead of
+   it. If that passes, the queue merges it for you.
+
 </Steps>
 
 Commit messages use [Conventional Commits](https://www.conventionalcommits.org)
