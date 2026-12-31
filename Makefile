@@ -5,7 +5,7 @@ NODE_PIN := $(shell cat .nvmrc)
 # Swagger file to copy in with api:sync.
 SWAGGER ?= ../backend/docs/swagger.yaml
 
-.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check refs\:check api\:sync prototype\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check verify clean
+.PHONY: help init node\:check dev build preview types\:check versions\:check links\:check refs\:check api\:sync prototype\:sync registry\:add api\:check tokens\:sync tokens\:check icons\:sync brand\:sync brand\:check workflows\:check verify clean
 
 ## help: Show available commands
 help:
@@ -113,11 +113,16 @@ brand\:check:
 	$(NPM) run check:brand
 
 ##.
-## verify: Run the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build, links:check and api:check
+## workflows:check: Check that workflows build their JSON with jq
+workflows\:check:
+	@bash scripts/check-workflow-json.sh
+
+## verify: Run workflows:check, the extractor tests, versions:check, tokens:check, brand:check, refs:check, types:check, build, links:check and api:check
 # api:check stays out of `validate`, which the deploy and registry workflows
 # also run: a new backend release would block them until the snapshot syncs.
 # It runs last, so docs written ahead of a release still get every other check.
 verify:
+	@$(MAKE) --no-print-directory workflows:check
 	$(NPM) run validate
 	$(NPM) run check:api
 
